@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "axis=x": { "model": "bubbleworks:block/mechanical_bubbler/block" },
+    "axis=z": { "model": "bubbleworks:block/mechanical_bubbler/block", "y": 90 }
+  }
+}

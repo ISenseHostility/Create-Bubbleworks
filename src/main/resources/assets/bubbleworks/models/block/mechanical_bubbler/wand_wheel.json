@@ -1,0 +1,74 @@
+{
+  "parent": "block/block",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "particle": "bubbleworks:block/mechanical_bubbler_wheel",
+    "wheel": "bubbleworks:block/mechanical_bubbler_wheel"
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        2,
+        2
+      ],
+      "to": [
+        5,
+        14,
+        14
+      ],
+      "faces": {
+        "east": {
+          "texture": "#wheel",
+          "uv": [
+            0,
+            0,
+            12,
+            12
+          ]
+        },
+        "west": {
+          "texture": "#wheel",
+          "uv": [
+            12,
+            0,
+            0,
+            12
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        11,
+        2,
+        2
+      ],
+      "to": [
+        11,
+        14,
+        14
+      ],
+      "faces": {
+        "east": {
+          "texture": "#wheel",
+          "uv": [
+            0,
+            0,
+            12,
+            12
+          ]
+        },
+        "west": {
+          "texture": "#wheel",
+          "uv": [
+            12,
+            0,
+            0,
+            12
+          ]
+        }
+      }
+    }
+  ]
+}

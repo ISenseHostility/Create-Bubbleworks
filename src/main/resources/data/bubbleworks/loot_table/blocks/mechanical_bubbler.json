@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [{ "condition": "minecraft:survives_explosion" }],
+      "entries": [{ "type": "minecraft:item", "name": "bubbleworks:mechanical_bubbler" }]
+    }
+  ],
+  "random_sequence": "bubbleworks:blocks/mechanical_bubbler"
+}
