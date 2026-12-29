@@ -21,8 +21,10 @@
   </div>
 </div>
 <script>
-  const { C, canvas, px, rng, vGradient, glow, draw, compose, S, bubble, frame, scaled, ready, param } = PX;
-  const W = 200, H = 20, SCALE = 8;
+  const { C, canvas, px, rng, vGradient, glow, glint, draw, S, bubble, frame, scaled, ready, param } = PX;
+  const W = 200, H = 20, SCALE = 8, FRAMES = 24;
+  // Everything is where the still picture has it at t = 0.
+  const t = (+param('frame', 0) % FRAMES) / FRAMES, wave = (n) => Math.sin(t * n * 2 * Math.PI);
   const title = param('title', 'Section');
   const iconName = param('icon', 'star');
   document.querySelector('.back').textContent = title;
@@ -44,31 +46,41 @@
     glow(c, W - 14, H / 2, 40, [C.w4, C.w5], inner, 0.6);
     for (let x = W - 9; x > from;) {
       const near = (x - from) / (W - from), r = 1.8 + near * 4 * (0.45 + rand() * 0.75);
-      bubble(c, W, H, x, 3 + r + rand() * Math.max(0, H - 6 - 2 * r), r, { turn: rand(), strength: 0.45 + near * 0.55, mask: inner });
+      const y = 3 + r + rand() * Math.max(0, H - 6 - 2 * r), own = rand(), a = own * 2 * Math.PI;
+      const dx = 0.6 * Math.sin(a) * wave(1), dy = 0.9 * (Math.cos(a) * wave(1) + 0.4 * Math.sin(a) * wave(2));
+      bubble(c, W, H, x + dx, y + dy, r, { turn: own + t, wobble: 0.6 * wave(2), strength: 0.45 + near * 0.55, mask: inner });
       x -= r * 2 + 1 + rand() * (4 + (1 - near) * 14);
     }
 
-    // Icon slot on the left.
-    const icons = {
-      star: () => S.star(),
-      gear: () => S.gear(15),
-      bubbler: () => S.bubbler(),
-      sheep: () => S.sheep(),
-      table: () => S.craftingTable(),
-      shield: () => S.shield(),
-      puzzle: () => S.puzzle(),
-      question: () => S.question(),
-      hammer: () => S.hammer(),
-      chat: () => S.bubble(),
-      arrow: () => {
-        const a = S.arrow(), t = S.tray();
-        return compose(t.w, a.h + t.h - 2, [[t, 0, a.h - 2], [a, 1, 0]]);
-      },
-    };
+    // Icon slot on the left. Every icon has its own way to move.
     const slot = { x: 3, y: 1, w: 18, h: 18 };
     glow(c, slot.x + slot.w / 2, slot.y + slot.h / 2, 12, [C.w4, C.w5], (x, y) => inside(x, y) && y > 1 && y < H - 2);
-    const spr = icons[iconName]();
-    draw(c, spr, slot.x + Math.floor((slot.w - spr.w) / 2), slot.y + Math.floor((slot.h - spr.h) / 2));
+    const put = (spr, dx = 0, dy = 0, w = spr.w, h = spr.h) => draw(c, spr, slot.x + Math.floor((slot.w - w) / 2) + dx, slot.y + Math.floor((slot.h - h) / 2) + dy);
+    const bob = Math.round(0.9 * wave(1)), hop = Math.round(2 * wave(1) ** 2);
+    const icons = {
+      star: () => {
+        const x = slot.x + 8, y = slot.y + 8, far = Math.round(2.4 * Math.max(0, wave(1)));
+        put(S.star());
+        // It twinkles: first the long way, then across.
+        for (let k = 5; k < 5 + far; k++) [[0, -k], [0, k], [-k, 0], [k, 0]].forEach(([i, j]) => px(c, x + i, y + j, k === 4 + far ? C.brass : C.brassPale));
+        if (wave(1) < -0.4) [[-4, -4], [4, -4], [-4, 4], [4, 4]].forEach(([i, j]) => px(c, x + i, y + j, wave(1) < -0.8 ? C.brassPale : C.brass));
+      },
+      gear: () => put(S.gear(15, t)),
+      bubbler: () => put(S.bubbler(t * 3)),
+      sheep: () => put(S.sheep(Math.floor(t * 6) % 2), 0, bob),
+      table: () => put(glint(S.craftingTable(), t)),
+      shield: () => put(glint(S.shield(), t)),
+      puzzle: () => put(S.puzzle(), Math.max(0, Math.round(wave(2)))),
+      question: () => put(S.question(), 0, bob),
+      hammer: () => put(S.hammer(), 0, wave(2) > 0.6 ? 1 : 0),
+      chat: () => put(S.bubble([3, 0, 1, 2][Math.floor(t * 4)])),
+      arrow: () => {
+        const a = S.arrow(), tray = S.tray(), h = a.h + tray.h - 2;
+        put(tray, 0, a.h - 2, tray.w, h);
+        put(a, 1, -hop, tray.w, h);
+      },
+    };
+    icons[iconName]();
 
     frame(c, W, H, 3, C.ink, null);
     document.getElementById('art').prepend(scaled(art, SCALE));
