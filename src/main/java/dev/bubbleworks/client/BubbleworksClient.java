@@ -6,7 +6,9 @@ import com.simibubi.create.foundation.item.TooltipModifier;
 
 import dev.bubbleworks.BubbleRegistry;
 import dev.bubbleworks.Bubbleworks;
+import dev.bubbleworks.client.ponder.BubblePonderPlugin;
 import net.createmod.catnip.lang.FontHelper;
+import net.createmod.ponder.foundation.PonderIndex;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
@@ -43,6 +45,8 @@ public class BubbleworksClient {
 			TooltipModifier.REGISTRY.register(bubbler,
 				new ItemDescription.Modifier(bubbler, FontHelper.Palette.STANDARD_CREATE)
 					.andThen(TooltipModifier.mapNull(KineticStats.create(bubbler))));
+
+			PonderIndex.addPlugin(new BubblePonderPlugin());
 		});
 	}
 

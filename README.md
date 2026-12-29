@@ -10,6 +10,8 @@ An addon for [Create](https://modrinth.com/mod/create) on Minecraft 1.21.1 (NeoF
 2. **Craft a Mechanical Bubbler:** a shaft above a basin, with a copper sheet on each side of the basin.
 3. **Set it up.** Connect a shaft to either side with a round hole, then pipe or pour in soap. Add items by funnel, belt, or just by dropping them on top.
 
+In-game, hold Shift over the Bubbler for a summary, or hold W to watch its Ponder scene.
+
 The Bubbler wraps each stack of items in a bubble and lets it float up. It also bubbles small mobs, up to 1.5 blocks tall and wide, that stand on top of it.
 
 ### Bubbles

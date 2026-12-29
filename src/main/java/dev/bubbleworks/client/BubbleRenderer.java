@@ -1,6 +1,8 @@
 package dev.bubbleworks.client;
 
+import org.joml.Matrix3f;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -8,6 +10,8 @@ import com.mojang.math.Axis;
 
 import dev.bubbleworks.BubbleEntity;
 import dev.bubbleworks.Bubbleworks;
+import net.createmod.catnip.render.SuperRenderTypeBuffer;
+import net.createmod.ponder.api.level.PonderLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -68,34 +72,56 @@ public class BubbleRenderer extends EntityRenderer<BubbleEntity> {
 	/** Draws a camera-facing film, pulled towards the viewer so that it covers what is inside. */
 	private void renderBubble(BubbleEntity bubble, float size, float time, float partialTicks, PoseStack ms,
 		MultiBufferSource buffer, int light) {
-		Quaternionf camera = entityRenderDispatcher.cameraOrientation();
-		Vec3 toCamera = entityRenderDispatcher.camera.getPosition()
-			.subtract(bubble.getPosition(partialTicks)
-				.add(0, size / 2, 0));
-		double distance = toCamera.length();
-		double pull = Math.min(size / 2, distance / 2);
-
 		ms.pushPose();
-		if (distance > 1.0E-3) {
-			Vec3 offset = toCamera.scale(pull / distance);
-			ms.translate(offset.x, offset.y, offset.z);
-			// Undo the growth caused by moving closer
-			float shrink = (float) ((distance - pull) / distance);
-			ms.scale(shrink, shrink, shrink);
-		}
-		ms.mulPose(camera);
+		if (bubble.level() instanceof PonderLevel)
+			facePonderScreen(size, ms);
+		else
+			faceCamera(bubble, size, partialTicks, ms);
 
 		float wobble = Mth.sin(time * 0.15f) * 0.03f;
 		float halfWidth = size / 2 * (1 + wobble);
 		float halfHeight = size / 2 * (1 - wobble);
 
 		PoseStack.Pose pose = ms.last();
-		VertexConsumer film = buffer.getBuffer(FILM);
+		// Ponder has its own set of buffers, where the late one takes over the role of our fixed buffer
+		VertexConsumer film =
+			buffer instanceof SuperRenderTypeBuffer ponder ? ponder.getLateBuffer(FILM) : buffer.getBuffer(FILM);
 		vertex(film, pose, -halfWidth, -halfHeight, 0, 1, light);
 		vertex(film, pose, halfWidth, -halfHeight, 1, 1, light);
 		vertex(film, pose, halfWidth, halfHeight, 1, 0, light);
 		vertex(film, pose, -halfWidth, halfHeight, 0, 0, light);
 		ms.popPose();
+	}
+
+	private void faceCamera(BubbleEntity bubble, float size, float partialTicks, PoseStack ms) {
+		Vec3 toCamera = entityRenderDispatcher.camera.getPosition()
+			.subtract(bubble.getPosition(partialTicks)
+				.add(0, size / 2, 0));
+		double distance = toCamera.length();
+		if (distance > 1.0E-3) {
+			double pull = Math.min(size / 2, distance / 2);
+			Vec3 offset = toCamera.scale(pull / distance);
+			ms.translate(offset.x, offset.y, offset.z);
+			// Undo the growth caused by moving closer
+			float shrink = (float) ((distance - pull) / distance);
+			ms.scale(shrink, shrink, shrink);
+		}
+		ms.mulPose(entityRenderDispatcher.cameraOrientation());
+	}
+
+	/** Ponder turns the whole scene instead of using a camera, so the turn has to be taken from the pose. */
+	private static void facePonderScreen(float size, PoseStack ms) {
+		Matrix3f toScene = new Matrix3f(ms.last()
+			.pose()).invert();
+		// Screen space has Y pointing down and Z pointing at the viewer
+		Vector3f right = toScene.transform(new Vector3f(1, 0, 0))
+			.normalize();
+		Vector3f up = toScene.transform(new Vector3f(0, -1, 0))
+			.normalize();
+		Vector3f viewer = toScene.transform(new Vector3f(0, 0, 1))
+			.normalize();
+		ms.translate(viewer.x * size / 2, viewer.y * size / 2, viewer.z * size / 2);
+		ms.mulPose(new Quaternionf().setFromNormalized(new Matrix3f(right, up, viewer)));
 	}
 
 	private static void vertex(VertexConsumer buffer, PoseStack.Pose pose, float x, float y, float u, float v,
