@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " S ",
+    "CBC"
+  ],
+  "key": {
+    "S": "create:shaft",
+    "C": "#c:plates/copper",
+    "B": "create:basin"
+  },
+  "result": { "count": 1, "id": "bubbleworks:mechanical_bubbler" }
+}

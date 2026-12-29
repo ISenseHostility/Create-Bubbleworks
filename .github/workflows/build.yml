@@ -1,0 +1,57 @@
+name: build
+# Builds the mod for every supported version and runs the in-game tests.
+on:
+  push:
+    branches: ['main']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Fabric 26.3, folder: 26.x, java: 25, build: 'build -Pmc=26.3', tests: 'runGameTestServer -Pmc=26.3', jars: 'build/libs/*.jar' }
+          - { name: Fabric 26.2, folder: 26.x, java: 25, build: 'build -Pmc=26.2', tests: 'runGameTestServer -Pmc=26.2', jars: 'build/libs/*.jar' }
+          - { name: Fabric 26.1.2, folder: 26.x, java: 25, build: 'build -Pmc=26.1', tests: 'runGameTestServer -Pmc=26.1', jars: 'build/libs/*.jar' }
+          - { name: NeoForge 1.21.1, folder: 1.21.1, java: 21, build: build, tests: runGameTestServer, jars: 'build/libs/*.jar' }
+          - { name: Forge 1.20.1, folder: 1.20.1, java: 21, build: ':forge:build', tests: ':forge:runGameTestServer', jars: 'forge/build/libs/*.jar' }
+          # The same jar as the one above, this time on NeoForge
+          - { name: NeoForge 1.20.1, folder: 1.20.1, java: 21, build: ':forge:build -Pneoforge', tests: ':forge:runGameTestServer -Pneoforge' }
+          - { name: Fabric 1.20.1, folder: 1.20.1, java: 21, build: ':fabric:build', tests: ':fabric:runGameTestServer', jars: 'fabric/build/libs/*.jar' }
+    defaults:
+      run:
+        working-directory: ${{ matrix.folder }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Validate gradle wrapper
+        uses: gradle/actions/wrapper-validation@v3
+      # The last one listed is the one Gradle runs on. 1.20.1 is compiled for Java 17.
+      - name: Setup JDK
+        uses: actions/setup-java@v4
+        with:
+          java-version: |
+            17
+            ${{ matrix.java }}
+          distribution: temurin
+          cache: gradle
+      - name: Make gradle wrapper executable
+        run: chmod +x ./gradlew
+      - name: Build
+        run: ./gradlew ${{ matrix.build }}
+      - name: Run game tests
+        run: ./gradlew ${{ matrix.tests }}
+      - name: Upload the jar
+        if: matrix.jars
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ matrix.folder }}/${{ matrix.jars }}
+          if-no-files-found: error

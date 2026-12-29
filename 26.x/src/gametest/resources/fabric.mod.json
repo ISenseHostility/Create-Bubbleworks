@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "bubbleworks_gametest",
+  "version": "1.0.0",
+  "name": "Create: Bubbleworks in-game tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": ["dev.bubbleworks.gametest.BubbleTests"]
+  },
+  "depends": {
+    "bubbleworks": "*"
+  }
+}

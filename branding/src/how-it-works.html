@@ -1,0 +1,120 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Create: Bubbleworks: how it works</title>
+<link rel="stylesheet" href="lib/base.css">
+<script src="lib/pixel.js"></script>
+<style>
+  #art { width: 1600px; height: 464px; }
+  .step { position: absolute; top: 284px; width: 336px; text-align: center; }
+  .wordmark { font-size: 68px; --o: 5px; }
+  .note { font: 500 25px/1.2 'Pixelify Sans', sans-serif; color: var(--cream-dim); margin-top: 10px; text-shadow: 0 4px 0 var(--ink), 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 -4px 0 var(--ink); }
+  .note b { color: var(--pink); font-weight: 500; }
+</style>
+</head>
+<body>
+<div id="art"><div class="layer"></div></div>
+<script>
+  const { C, canvas, px, rect, vGradient, glow, draw, S, cog, bubble, pop, bricks, glass, frame, scaled, ready, param } = PX;
+  const W = 200, H = 58, SCALE = 8, FRAMES = 32;
+  const t = (+param('frame', 10) % FRAMES) / FRAMES;
+
+  const art = canvas(W, H);
+  const c = art.getContext('2d', { willReadFrequently: true });
+  vGradient(c, 0, 0, W, H, [C.w3, C.w2, C.w1]);
+  frame(c, W, H, 3, C.ink, null);
+  for (let x = 2; x < W - 2; x++) { px(c, x, 1, C.w6); px(c, x, H - 2, C.w0); }
+
+  const STEPS = [
+    ['Soap it', 'Mix some <b>soap</b> and<br>pour or pipe it in'],
+    ['Spin it', 'A faster <b>shaft</b><br>blows more bubbles'],
+    ['Load it', 'Drop in <b>items</b>, or let<br>a <b>mob</b> step on top'],
+    ['Steer it', '<b>Fans</b> push, <b>glass</b> guides,<br>and walls pop'],
+  ];
+  const wide = 42, gap = 8, left = 4;
+  STEPS.forEach(([name, note], i) => {
+    const x0 = left + i * (wide + gap), y0 = 5, h = 29, ground = y0 + h - 5;
+    document.querySelector('.layer').insertAdjacentHTML('beforeend',
+      `<div class="step" style="left:${x0 * SCALE}px"><div class="wordmark"><span class="back">${name}</span><span class="front"><i class="${i === 3 ? 'soap' : 'cream'}">${name}</i></span></div><div class="note">${note}</div></div>`);
+    const room = (x, y) => x > x0 && x < x0 + wide - 1 && y > y0 && y < y0 + h - 1;
+    rect(c, x0, y0, wide, h, C.ink);
+    vGradient(c, x0 + 1, y0 + 1, wide - 2, h - 2, [C.w1, C.w2, C.w3]);
+    rect(c, x0 + 1, ground, wide - 2, 4, C.w3);
+    rect(c, x0 + 1, ground, wide - 2, 1, C.w6);
+    for (let x = x0 + 5; x < x0 + wide - 1; x += 8) rect(c, x, ground + 1, 1, 3, C.w1);
+    const cx = x0 + wide / 2;
+    glow(c, cx, y0 + 14, 18, [C.w3, C.w4], (x, y) => room(x, y) && y < ground);
+    const float = (s, y1, y2, r, spr) => {
+      const y = y1 + (y2 - y1) * s, grow = Math.min(1, 0.4 + s * 5), fade = s > 0.88;
+      if (fade) { if (!spr) pop(c, cx + 0.5, y, r, (s - 0.88) / 0.12, room); return; }
+      if (spr) draw(c, spr, Math.round(cx + 0.5 - spr.w / 2), Math.round(y - spr.h / 2));
+      bubble(c, W, H, cx + 0.5 + Math.sin(s * 9) * 0.6, y, r * grow, { turn: s, wobble: Math.sin(s * 20) * 0.8, mask: room });
+    };
+    if (i === 0) {
+      // A bucket pours soap into the grate.
+      draw(c, S.bubbler(0), cx - 8, ground - 15);
+      const b = S.soapBucket();
+      const tip = 1 + Math.round(Math.sin(t * 2 * Math.PI) * 0.6);
+      draw(c, b, cx - 15, y0 + tip);
+      for (let y = y0 + tip + 3; y < ground - 14; y++) {
+        const w = (y + Math.floor(t * FRAMES)) % 5;
+        [C.pinkDark, w === 0 ? C.white : C.pinkLight, C.pink].forEach((col, j) => px(c, cx - 3 + j, y, col));
+      }
+      [[0, 0], [5, 2], [-5, 1]].forEach(([dx, k]) => { if (Math.floor(t * 8 + k) % 3 === 0) { px(c, cx + dx - 2, ground - 16, C.pinkLight); px(c, cx + dx - 1, ground - 17, C.pink); } });
+    } else if (i === 1) {
+      // Shaft and cogwheel at its side.
+      for (let x = x0 + 6; x < cx - 4; x++) [C.ink, C.a5, C.a3, C.a1, C.ink].forEach((col, j) => px(c, x, ground - 9 + j, col));
+      cog(c, x0 + 7, ground - 6.5, 6.3, 8, t * 4 * 2 * Math.PI / 8, { fill: C.wood, light: C.woodLight, dark: C.a4 }, room);
+      [0, 0.5].forEach((o) => float((t + o) % 1, ground - 17, y0 + 4, 3.4));
+      draw(c, S.bubbler((t * 6) % 1), cx - 8, ground - 15);
+    } else if (i === 2) {
+      // A sheep steps off the floor and into the air, over a machine sunk into the tiles.
+      const top = y0 + 21;
+      rect(c, x0 + 1, top, wide - 2, h - 22, C.w3);
+      rect(c, x0 + 1, top, wide - 2, 1, C.w6);
+      for (let x = x0 + 5; x < x0 + wide - 1; x += 8) rect(c, x, top + 1, 1, h - 23, C.w1);
+      rect(c, x0 + 1, top + 4, wide - 2, 1, C.w1);
+      const crate = S.bubbler((t * 6) % 1);
+      draw(c, { ...crate, h: h - 22, data: crate.data.slice(1) }, cx - 14, top);
+      const sx = cx - 5 + Math.sin(t * 2 * Math.PI + 1) * 0.6, sy = y0 + 11 + Math.sin(t * 2 * Math.PI) * 0.8;
+      const sheep = S.sheep(Math.floor(t * 6) % 2);
+      draw(c, sheep, Math.round(sx - sheep.w / 2 + 0.5), Math.round(sy - sheep.h / 2 + 0.5));
+      bubble(c, W, H, sx, sy, 9.4, { turn: t, mask: room });
+      // Things that went before it.
+      const ride = (spr, x, y, r, o) => {
+        const Y = y + Math.sin((t + o) * 2 * Math.PI) * 0.9;
+        draw(c, spr, Math.round(x - spr.w / 2), Math.round(Y - spr.h / 2));
+        bubble(c, W, H, x, Y, r, { turn: t + o, mask: room });
+      };
+      ride(S.gem(), cx + 12, y0 + 7, 4.6, 0.3);
+      ride(S.nugget(), cx + 14.5, y0 + 16, 4, 0.7);
+    } else {
+      // Along under the glass, blown by a fan, until it hits the wall.
+      bricks(c, x0 + wide - 7, y0 + 1, 6, h - 6, room);
+      for (let y = y0 + 1; y < ground; y++) px(c, x0 + wide - 8, y, C.ink);
+      draw(c, S.fan((t * 8) % 1), x0 + 1, y0 + 8);
+      glass(c, W, H, x0 + 15, y0 + 1, 2, 9);
+      const d = S.depot();
+      draw(c, d, x0 + wide - 8 - d.w, ground - d.h + 1);
+      const wallX = x0 + wide - 8, load = S.apple(), y = y0 + 14.5, s = t;
+      for (let k = 0; k < 3; k++) { const u = (t * 3 + k / 3) % 1; for (let j = 0; j < 3; j++) px(c, x0 + 17 + Math.floor(u * 10) + j, y0 + 11 + k * 3, j === 1 ? C.w7 : C.w6); }
+      if (s < 0.62) {
+        const x = x0 + 20 + (wallX - 4 - x0 - 20) * (s / 0.62);
+        draw(c, load, Math.round(x - 3), Math.round(y - 3));
+        bubble(c, W, H, x, y, 4.4, { turn: s * 2, wobble: Math.sin(s * 25) * 0.7, mask: room });
+      } else {
+        const f = (s - 0.62) / 0.38;
+        draw(c, load, Math.round(wallX - 9), Math.round(Math.min(ground - 9.5 + 0.5, y - 3 + f * f * 18) - 0));
+        if (f < 0.5) pop(c, wallX - 4, y, 4.4, f / 0.5, (a, b) => room(a, b) && a < wallX);
+      }
+    }
+    if (i < 3) draw(c, S.next(), x0 + wide - 1, y0 + 10);
+  });
+
+  frame(c, W, H, 3, C.ink, null);
+  document.getElementById('art').prepend(scaled(art, SCALE));
+  ready();
+</script>
+</body>
+</html>

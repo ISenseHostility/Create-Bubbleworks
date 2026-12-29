@@ -1,0 +1,65 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Create: Bubbleworks: footer</title>
+<link rel="stylesheet" href="lib/base.css">
+<script src="lib/pixel.js"></script>
+<style>
+  #art { width: 1600px; height: 208px; }
+  .center { position: absolute; left: 0; width: 1600px; top: 30px; text-align: center; }
+  .wordmark { font-size: 96px; --o: 6px; }
+  .sub {
+    position: absolute; left: 0; width: 1600px; top: 128px; text-align: center;
+    font: 500 28px/1 'Pixelify Sans', sans-serif; color: var(--cream);
+    text-shadow: 0 4px 0 var(--ink), 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 -4px 0 var(--ink), 4px 4px 0 var(--ink), -4px 4px 0 var(--ink);
+  }
+  .sub b { color: var(--pink); font-weight: 500; }
+</style>
+</head>
+<body>
+<div id="art">
+  <div class="layer">
+    <div class="center"><div class="wordmark">
+      <span class="back">Keep it bubbly</span>
+      <span class="front"><i class="cream">Keep it</i> <i class="soap">bubbly</i></span>
+    </div></div>
+    <div class="sub">No sheep were popped in the making of this <b>addon</b>.</div>
+  </div>
+</div>
+<script>
+  const { C, canvas, px, glow, draw, S, bubble, suds, tiles, frame, scaled, rng, ready, param } = PX;
+  const W = 200, H = 26, SCALE = 8, FRAMES = 32;
+  const t = (+param('frame', 0) % FRAMES) / FRAMES, wave = (n, o = 0) => Math.sin((t * n + o) * 2 * Math.PI);
+
+  const art = canvas(W, H);
+  const c = art.getContext('2d', { willReadFrequently: true });
+  c.fillStyle = C.w1;
+  c.fillRect(0, 0, W, H);
+  const inside = frame(c, W, H, 3, C.ink, null);
+  const inner = (x, y) => inside(x, y) && x > 0 && y > 0 && x < W - 1 && y < H - 1;
+  tiles(c, W, H, [C.w1, C.w2, C.w3, C.w3], inner, 4);
+
+  const rand = rng(9);
+  for (let k = 0; k < 16; k++) {
+    const x = 4 + rand() * 192, r = 1.2 + rand() * 1.8, start = rand();
+    bubble(c, W, H, x + wave(1, start), H + 3 - ((start + t) % 1) * (H + 6), r, { turn: start + t, strength: 0.6, mask: inner });
+  }
+  const ride = (spr, x, y, r, o) => {
+    const X = x + wave(1, o + 0.25) * 0.8, Y = y + wave(1, o) * 0.9;
+    draw(c, spr, Math.round(X - spr.w / 2 + 0.5), Math.round(Y - spr.h / 2 + 0.5));
+    bubble(c, W, H, X, Y, r, { turn: t + o, wobble: wave(2, o) * 0.5, mask: inner });
+  };
+  const kick = Math.floor(t * 6) % 2;
+  ride(S.sheep(kick), 24, 11.5, 9.6, 0);
+  ride(S.pig(1 - kick), 176, 11.5, 9.6, 0.4);
+  ride(S.gem(), 41, 13, 4.6, 0.6);
+  ride(S.cogItem(), 158, 12, 5.4, 0.15);
+
+  suds(c, 0, 200, H - 2, (x) => 0.8 + Math.max(0, Math.abs(x - 100) - 66) * 0.12 + Math.sin(x / 6) * 0.6, inner, 5, t);
+  frame(c, W, H, 3, C.ink, null);
+  document.getElementById('art').prepend(scaled(art, SCALE));
+  ready();
+</script>
+</body>
+</html>

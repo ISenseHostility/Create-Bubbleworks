@@ -1,0 +1,19 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        maven { url = 'https://maven.neoforged.net/releases' }
+    }
+}
+
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '0.10.0'
+}
+
+// The name, version, author and so on are the same everywhere, so they are in a file of their own
+def modProps = new Properties()
+file('../mod.properties').withReader('UTF-8') { modProps.load(it) }
+gradle.beforeProject { Project p ->
+    modProps.each { key, value -> p.ext.set(key as String, value) }
+}
+
+rootProject.name = 'create-bubbleworks-1.21.1'

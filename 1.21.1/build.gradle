@@ -1,0 +1,146 @@
+import net.darkhax.curseforgegradle.TaskPublishCurseForge
+
+plugins {
+    id 'java-library'
+    id 'idea'
+    id 'net.neoforged.moddev' version '2.0.141'
+    id 'net.darkhax.curseforgegradle' version '1.1.26'
+}
+
+group = mod_group
+version = mod_version
+base.archivesName = "create-bubbleworks-neoforge-${minecraft_version}"
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+sourceSets {
+    // Textures, models and texts are the same for every version of the mod
+    main.resources.srcDir '../shared/src/main/resources'
+    // In-game tests. Loaded by the dev runs only, never packed into the release jar.
+    gametest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+configurations {
+    gametestCompileClasspath.extendsFrom compileClasspath
+    gametestRuntimeClasspath.extendsFrom runtimeClasspath
+}
+
+neoForge {
+    version = neo_version
+
+    parchment {
+        minecraftVersion = minecraft_version
+        mappingsVersion = parchment_version
+    }
+
+    addModdingDependenciesTo(sourceSets.gametest)
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+            sourceSet(sourceSets.gametest)
+        }
+    }
+
+    runs {
+        configureEach {
+            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
+            logLevel = org.slf4j.event.Level.INFO
+        }
+        client {
+            client()
+        }
+        server {
+            server()
+            gameDirectory = project.file('run/server')
+            programArgument '--nogui'
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = project.file('run/gametest')
+        }
+    }
+}
+
+repositories {
+    maven { url = 'https://maven.createmod.net' } // Create, Ponder, Flywheel
+    maven { url = 'https://maven.ithundxr.dev/snapshots' } // Registrate
+    maven { url = 'https://raw.githubusercontent.com/Fuzss/modresources/main/maven' } // Config API, used by Ponder
+}
+
+dependencies {
+    implementation("com.simibubi.create:create-${minecraft_version}:${create_version}:slim") { transitive = false }
+    implementation("net.createmod.ponder:ponder-neoforge:${ponder_version}+mc${minecraft_version}")
+    compileOnly("dev.engine-room.flywheel:flywheel-neoforge-api-${minecraft_version}:${flywheel_version}")
+    runtimeOnly("dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}:${flywheel_version}")
+    implementation("com.tterrag.registrate:Registrate:${registrate_version}")
+}
+
+def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    def props = [
+        mod_id              : mod_id,
+        mod_name            : mod_name,
+        mod_version         : mod_version,
+        mod_license         : mod_license,
+        mod_author          : mod_author,
+        mod_issues          : mod_issues,
+        mod_homepage        : mod_homepage,
+        mod_description     : mod_description,
+        minecraft_version   : minecraft_version,
+        neo_version         : neo_version,
+        create_version_range: create_version_range,
+    ]
+    inputs.properties props
+    expand props
+    from 'src/main/templates'
+    into 'build/generated/sources/modMetadata'
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+jar {
+    from('../LICENSE') {
+        rename { "${it}_${mod_id}" }
+    }
+}
+
+// A game that crashes before the first test can still exit without an error
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    def log = project.file('run/gametest/logs/latest.log')
+    doFirst {
+        log.delete()
+    }
+    doLast {
+        if (!log.exists() || !(log.text =~ /All [1-9]\d* required tests passed/))
+            throw new GradleException("The game tests did not run to the end, see $log")
+    }
+}
+
+// Uploads the jar to CurseForge. The token and the project ID come from the environment, see the README.
+tasks.register('curseforge', TaskPublishCurseForge) {
+    group = 'publishing'
+    description = 'Publishes the NeoForge build to CurseForge.'
+    dependsOn 'build'
+
+    apiToken = System.getenv('CURSEFORGE_TOKEN') ?: 'none'
+    // Checks everything, and prints what would be sent, without uploading
+    debugMode = System.getenv('CURSEFORGE_DRY_RUN') == 'true'
+
+    def file = upload(System.getenv('CURSEFORGE_PROJECT_ID') ?: 0, tasks.named('jar', Jar).flatMap { it.archiveFile })
+    file.displayName = "${mod_name} ${mod_version} (NeoForge ${minecraft_version})"
+    file.releaseType = System.getenv('CURSEFORGE_RELEASE_TYPE') ?: 'release'
+    file.changelogType = 'markdown'
+    file.changelog = project.file('../CHANGELOG.md')
+    file.addGameVersion(minecraft_version)
+    file.addModLoader('NeoForge')
+    file.addJavaVersion('Java 21')
+    file.addEnvironment('Client', 'Server')
+    file.addRequirement('create')
+}

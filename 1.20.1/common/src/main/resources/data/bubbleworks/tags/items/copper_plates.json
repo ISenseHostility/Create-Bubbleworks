@@ -1,0 +1,13 @@
+{
+  "values": [
+    "create:copper_sheet",
+    {
+      "id": "#forge:plates/copper",
+      "required": false
+    },
+    {
+      "id": "#c:copper_plates",
+      "required": false
+    }
+  ]
+}

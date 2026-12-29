@@ -1,0 +1,32 @@
+{
+  "values": [
+    {
+      "id": "#minecraft:impermeable",
+      "required": false
+    },
+    {
+      "id": "#forge:glass",
+      "required": false
+    },
+    {
+      "id": "#forge:glass_panes",
+      "required": false
+    },
+    {
+      "id": "#c:glass_blocks",
+      "required": false
+    },
+    {
+      "id": "#c:glass_panes",
+      "required": false
+    },
+    {
+      "id": "#c:colorless_glass",
+      "required": false
+    },
+    {
+      "id": "#c:colorless_glass_panes",
+      "required": false
+    }
+  ]
+}

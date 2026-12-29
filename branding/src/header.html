@@ -1,0 +1,79 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Create: Bubbleworks: section header</title>
+<link rel="stylesheet" href="lib/base.css">
+<script src="lib/pixel.js"></script>
+<style>
+  #art { width: 1600px; height: 160px; }
+  .title { position: absolute; left: 200px; top: 26px; }
+  .wordmark { font-size: 100px; --o: 6px; }
+</style>
+</head>
+<body>
+<div id="art">
+  <div class="layer">
+    <div class="title wordmark">
+      <span class="back"></span>
+      <span class="front"><i class="cream"></i></span>
+    </div>
+  </div>
+</div>
+<script>
+  const { C, canvas, px, rng, vGradient, glow, draw, compose, S, bubble, frame, scaled, ready, param } = PX;
+  const W = 200, H = 20, SCALE = 8;
+  const title = param('title', 'Section');
+  const iconName = param('icon', 'star');
+  document.querySelector('.back').textContent = title;
+  document.querySelector('.front i').textContent = title;
+
+  document.fonts.ready.then(() => {
+    const art = canvas(W, H);
+    const c = art.getContext('2d', { willReadFrequently: true });
+    vGradient(c, 0, 0, W, H, [C.w4, C.w3, C.w2]);
+    const inside = frame(c, W, H, 3, C.ink, null);
+
+    // Bevel: light from above on the top edge, shadow at the bottom.
+    for (let x = 2; x < W - 2; x++) { px(c, x, 1, C.w6); px(c, x, H - 2, C.w1); }
+
+    // Bubbles drift in from the right. Every header gets its own.
+    const from = Math.ceil((200 + document.querySelector('.title').offsetWidth) / SCALE) + 8;
+    const inner = (x, y) => inside(x, y) && y > 1 && y < H - 2 && x > 0 && x < W - 1;
+    const rand = rng([...title].reduce((n, ch) => n * 31 + ch.charCodeAt(0), 7));
+    glow(c, W - 14, H / 2, 40, [C.w4, C.w5], inner, 0.6);
+    for (let x = W - 9; x > from;) {
+      const near = (x - from) / (W - from), r = 1.8 + near * 4 * (0.45 + rand() * 0.75);
+      bubble(c, W, H, x, 3 + r + rand() * Math.max(0, H - 6 - 2 * r), r, { turn: rand(), strength: 0.45 + near * 0.55, mask: inner });
+      x -= r * 2 + 1 + rand() * (4 + (1 - near) * 14);
+    }
+
+    // Icon slot on the left.
+    const icons = {
+      star: () => S.star(),
+      gear: () => S.gear(15),
+      bubbler: () => S.bubbler(),
+      sheep: () => S.sheep(),
+      table: () => S.craftingTable(),
+      shield: () => S.shield(),
+      puzzle: () => S.puzzle(),
+      question: () => S.question(),
+      hammer: () => S.hammer(),
+      chat: () => S.bubble(),
+      arrow: () => {
+        const a = S.arrow(), t = S.tray();
+        return compose(t.w, a.h + t.h - 2, [[t, 0, a.h - 2], [a, 1, 0]]);
+      },
+    };
+    const slot = { x: 3, y: 1, w: 18, h: 18 };
+    glow(c, slot.x + slot.w / 2, slot.y + slot.h / 2, 12, [C.w4, C.w5], (x, y) => inside(x, y) && y > 1 && y < H - 2);
+    const spr = icons[iconName]();
+    draw(c, spr, slot.x + Math.floor((slot.w - spr.w) / 2), slot.y + Math.floor((slot.h - spr.h) / 2));
+
+    frame(c, W, H, 3, C.ink, null);
+    document.getElementById('art').prepend(scaled(art, SCALE));
+    ready();
+  });
+</script>
+</body>
+</html>

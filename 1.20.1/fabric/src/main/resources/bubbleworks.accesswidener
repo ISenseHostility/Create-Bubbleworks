@@ -1,0 +1,4 @@
+accessWidener v2 named
+
+# So that bubbles can be drawn after what is inside them
+accessible field net/minecraft/client/renderer/MultiBufferSource$BufferSource fixedBuffers Ljava/util/Map;

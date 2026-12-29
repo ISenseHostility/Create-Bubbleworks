@@ -1,64 +1,197 @@
-# Create: Bubbleworks
+<div align="center">
 
-Float your items and mobs around the factory in soap bubbles.
+<img src="branding/banner.gif" alt="Create: Bubbleworks. Items and small mobs, wrapped in soap bubbles and sent floating!" width="100%">
 
-An addon for [Create](https://modrinth.com/mod/create) on Minecraft 1.21.1 (NeoForge). Requires Create 6.0.10 or a newer 6.0 version.
+[![Minecraft LTS: 1.20.1, 1.21.1, 26.1.2, 26.2, 26.3](https://img.shields.io/badge/Minecraft%20LTS-1.20.1%20%7C%201.21.1%20%7C%2026.1.2%20%7C%2026.2%20%7C%2026.3-7fe0ea?style=for-the-badge&labelColor=0f2436)](#supported-versions)
+[![Tests](https://img.shields.io/github/actions/workflow/status/ISenseHostility/Create-Bubbleworks/build.yml?branch=main&style=for-the-badge&label=Tests&labelColor=0f2436)](https://github.com/ISenseHostility/Create-Bubbleworks/actions/workflows/build.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-f29ad0?style=for-the-badge&labelColor=0f2436)](LICENSE)
 
-## How it works
+<a href="https://www.curseforge.com/minecraft/mc-mods/create-bubbleworks"><img src="branding/badges/curseforge.png" alt="Download on CurseForge" height="40"></a>
+<a href="https://www.curseforge.com/minecraft/mc-mods/create"><img src="branding/badges/requires-create.png" alt="Requires Create" height="40"></a>
+<br>
+<a href="https://fabricmc.net/use/"><img src="branding/badges/fabric.png" alt="Runs on Fabric" height="40"></a>
+<a href="https://files.minecraftforge.net/"><img src="branding/badges/forge.png" alt="Runs on Forge" height="40"></a>
+<a href="https://neoforged.net/"><img src="branding/badges/neoforge.png" alt="Runs on NeoForge" height="40"></a>
+<br>
+<a href="#supported-versions"><img src="branding/badges/lts-1.20.1.png" alt="Minecraft 1.20.1, long-term support" height="40"></a>
+<a href="#supported-versions"><img src="branding/badges/lts-1.21.1.png" alt="Minecraft 1.21.1, long-term support" height="40"></a>
+<a href="#supported-versions"><img src="branding/badges/lts-26.x.png" alt="Minecraft 26.1.2 to 26.3, long-term support" height="40"></a>
 
-1. **Make soap.** Mix 1000 mB of water with a slimeball and bone meal in a Mechanical Mixer. No heat needed.
-2. **Craft a Mechanical Bubbler:** a shaft above a basin, with a copper sheet on each side of the basin.
-3. **Set it up.** Connect a shaft to either side with a round hole, then pipe or pour in soap. Add items by funnel, belt, or just by dropping them on top.
+[Features](#features) · [How it works](#how-it-works) · [Recipes](#recipes) · [Installation](#installation) · [Supported versions](#supported-versions) · [Compatibility](#compatibility) · [FAQ](#faq) · [Building](#building) · [Publishing](#publishing) · [Support](#support)
 
-In-game, hold Shift over the Bubbler for a summary, or hold W to watch its Ponder scene.
+</div>
 
-The Bubbler wraps each stack of items in a bubble and lets it float up. It also bubbles small mobs, up to 1.5 blocks tall and wide, that stand on top of it.
+<a name="about"></a>
+<img src="branding/headers/about.png" alt="About" width="100%">
 
-### Bubbles
+**Create: Bubbleworks** is a small addon for [Create](https://www.curseforge.com/minecraft/mc-mods/create) that moves your things by bubble. The **Mechanical Bubbler** wraps every stack of items you give it in a soap bubble, which floats up and away. Blow it along with a fan, guide it with glass, and pop it where you want the items to land. Small mobs get a ride too.
 
-- They rise until they touch a block, then pop and drop what they carry.
-- Encased Fans push them around.
-- They slide along glass without popping, so a glass roof and a fan make a bubble conveyor.
-- Hitting or shooting a bubble pops it. Otherwise it pops by itself after a minute.
-- Mobs take normal fall damage when their bubble pops.
+<div align="center">
+<img src="branding/in-game/overview.png" alt="In the game: one Bubbler sends items along a glass roof to a brick wall, another sends pigs into the sky" width="640">
+</div>
 
-### Numbers
+<a name="features"></a>
+<img src="branding/headers/features.png" alt="Features" width="100%">
 
-| | |
-|---|---|
-| Stress impact | 2 SU per RPM |
-| Speed | 1 bubble per second at 64 RPM, 4 per second at 256 RPM |
-| Soap | 50 mB per item bubble, 200 mB per mob bubble |
-| Tank | 2000 mB |
+- **🫧 A bubble for every stack:** feed the Bubbler by belt, funnel or hand, or just drop items on top. Each stack gets a bubble of its own.
+- **🐑 Mobs can fly:** a sheep, pig, chicken or any other mob of up to 1.5 blocks that stands on the Bubbler is wrapped up as well. It lands unharmed when its bubble pops, as long as it doesn't fall far.
+- **🌬️ Steer with air:** Encased Fans push bubbles along, just like they push you.
+- **🪟 Glass is safe:** bubbles slide along glass, so you can build roofs, tubes and shafts for them. Any other block pops them, and what's inside drops.
+- **🧼 Real soap:** a new fluid from slime, bone meal and water. Pump it, bucket it, or fill a pool with it.
+- **⚙️ Runs on rotation:** the faster the shaft turns, the more bubbles you get.
+- **🥽 At home in Create:** a Ponder scene, goggle readouts, stress and Create's own item tooltips.
 
-## For modpacks
+<a name="how-it-works"></a>
+<img src="branding/headers/how-it-works.png" alt="How it works" width="100%">
 
-These tags can be changed with a datapack:
+<img src="branding/how-it-works.gif" alt="Soap it with a bucket, spin it with a shaft, load it with items or a mob, steer it with fans and glass" width="100%">
 
-| Tag | Type | Meaning |
-|---|---|---|
-| `bubbleworks:bubble_safe` | block | Blocks that bubbles slide along. Glass by default. |
-| `bubbleworks:bubble_immune` | entity type | Mobs that can never be bubbled. Bosses by default. |
-| `bubbleworks:soap` | fluid | Fluids the Bubbler accepts. |
+1. **Soap it.** Right-click the Bubbler with a Soap Bucket, or pump Soap in with pipes. The tank holds 2 buckets.
+2. **Spin it.** A shaft goes in on either end. At 64 RPM, it blows one bubble per second.
+3. **Load it.** Items can come from a belt, a funnel, your hand or the sky. An empty hand takes waiting items back out.
+4. **Steer it.** Aim a fan at the bubble, and lead it along glass. Put anything else, such as a wall over a Depot or a chest with a hopper, where it should pop.
 
-## Building
+| | Item bubble | Mob bubble |
+| --- | --- | --- |
+| **Soap** | 50 mB, so 20 per bucket | 200 mB, so 5 per bucket |
+| **Carries** | One stack | One mob of up to 1.5 blocks |
+| **Pops** | On touching a block that isn't glass, when hit, or after a minute | The same |
 
-Needs Java 21.
+<div align="center">
+<img src="branding/in-game/goggles.png" alt="In the game: Engineer's Goggles show the stress and the soap in the tank" width="560">
+</div>
 
-```bash
-./gradlew build
-```
+> [!TIP]
+> Hold **W** while hovering over the Mechanical Bubbler in your inventory to Ponder it.
 
-The jar ends up in `build/libs`. To play with the mod in a development client, or to run the in-game tests:
+<div align="center">
+<img src="branding/in-game/ponder.png" alt="In the game: the Ponder scene, with a sheep in a bubble" width="560">
+</div>
 
-```bash
-./gradlew runClient
-```
+<a name="recipes"></a>
+<img src="branding/headers/recipes.png" alt="Recipes" width="100%">
 
-```bash
-./gradlew runGameTestServer
-```
+<img src="branding/recipes.png" alt="Mechanical Bubbler: a shaft over a basin, with a copper sheet on either side of the basin. Soap: a slime ball, bone meal and a bucket of water, mixed in a basin." width="100%">
 
-## License
+- **Mechanical Bubbler:** a shaft above a basin, with a copper sheet on either side of the basin.
+- **Soap:** a slime ball, bone meal and 1 bucket of water in a basin under a Mechanical Mixer make 1 bucket of Soap.
 
-[MIT](LICENSE). This is a fan-made addon, not made or endorsed by the Create team or Mojang.
+<a name="installation"></a>
+<img src="branding/headers/installation.png" alt="Installation" width="100%">
+
+Download the file for your Minecraft version and loader from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/create-bubbleworks) and put it in your `mods` folder, together with what it needs:
+
+| Minecraft | Loader | Also needs |
+| --- | --- | --- |
+| 26.1.2, 26.2, 26.3 | [Fabric](https://fabricmc.net/use/) | [Create Fly](https://www.curseforge.com/minecraft/mc-mods/create-fly), [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) |
+| 1.21.1 | [NeoForge](https://neoforged.net/) | [Create](https://www.curseforge.com/minecraft/mc-mods/create) 6.0.10 or newer |
+| 1.20.1 | [Forge](https://files.minecraftforge.net/) or [NeoForge](https://neoforged.net/) | [Create](https://www.curseforge.com/minecraft/mc-mods/create) 6.0.8 or newer |
+| 1.20.1 | [Fabric](https://fabricmc.net/use/) | [Create Fabric](https://www.curseforge.com/minecraft/mc-mods/create-fabric) 6.0.8.1 or newer, [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) |
+
+In multiplayer, both the server and the players need it, just like Create.
+
+<a name="supported-versions"></a>
+<img src="branding/headers/supported-versions.png" alt="Supported versions" width="100%">
+
+Every version below is a long-term support (**LTS**) version: they all get new features and bug fixes.
+
+| Minecraft | Folder | Fabric | Forge | NeoForge | Support |
+| --- | --- | :---: | :---: | :---: | --- |
+| 26.3 | [`26.x`](26.x) | ✅ |  |  | Latest, LTS |
+| 26.2 | [`26.x`](26.x) | ✅ |  |  | LTS |
+| 26.1.2 | [`26.x`](26.x) | ✅ |  |  | LTS |
+| 1.21.1 | [`1.21.1`](1.21.1) |  |  | ✅ | LTS |
+| 1.20.1 | [`1.20.1`](1.20.1) | ✅ | ✅ | ✅ | LTS |
+
+The gaps are versions that Create isn't out for. There is no official Create for Minecraft 26.x yet, so those files are for [Create Fly](https://www.curseforge.com/minecraft/mc-mods/create-fly), an unofficial port of Create to Fabric by ZurrTum.
+
+<a name="compatibility"></a>
+<img src="branding/headers/compatibility.png" alt="Compatibility" width="100%">
+
+Modpacks and other mods can change what bubbles do with these tags:
+
+| Tag | What it does |
+| --- | --- |
+| Block tag `bubbleworks:bubble_safe` | Bubbles slide along these blocks. Contains glass, glass panes and Create's framed glass |
+| Entity type tag `bubbleworks:bubble_immune` | These mobs are never wrapped in a bubble. Contains bosses, and mobs that other mods mark as impossible to capture |
+| Fluid tag `bubbleworks:soap` | Fluids that the Bubbler accepts |
+
+<a name="faq"></a>
+<img src="branding/headers/faq.png" alt="FAQ" width="100%">
+
+**My Bubbler spins, but there are no bubbles.**<br>
+Look at it with goggles on. It needs at least 50 mB of Soap for items and 200 mB for a mob. The space above it also has to be free of blocks.
+
+**My bubbles pop right away.**<br>
+Something touches them. An item bubble is ¾ of a block wide, so it fits through a shaft of one block, but the walls have to be glass. Bubbles don't mind each other.
+
+**Which mobs fit?**<br>
+Any mob that is no wider and no taller than 1.5 blocks, such as sheep, pigs, chickens, wolves, spiders and baby zombies. Players and bosses don't.
+
+**Do I lose the items when a bubble pops?**<br>
+No. They drop where the bubble was. A bubble that touches nothing pops by itself after a minute.
+
+**Can I pop a bubble myself?**<br>
+Yes, hit it. Of course you can.
+
+**How much stress does it use?**<br>
+2 SU for every RPM, so 128 SU at 64 RPM.
+
+**Can a dispenser use Soap Buckets?**<br>
+Yes. It pours the Soap out in front of it.
+
+<a name="building"></a>
+<img src="branding/headers/building.png" alt="Building from source" width="100%">
+
+Each generation of Minecraft has a folder with its own Gradle build. Textures, models, texts and the Ponder schematic are the same everywhere, and live in [`shared/`](shared). The version and other details of the mod are in [`mod.properties`](mod.properties).
+
+| Folder | Java | Build | Jars end up in |
+| --- | --- | --- | --- |
+| [`26.x`](26.x) | 25 | `./gradlew build -Pmc=26.3` (or `26.2`, `26.1`) | `26.x/build/libs` |
+| [`1.21.1`](1.21.1) | 21 | `./gradlew build` | `1.21.1/build/libs` |
+| [`1.20.1`](1.20.1) | 21 and 17 | `./gradlew build` | `1.20.1/forge/build/libs`, `1.20.1/fabric/build/libs` |
+
+These work in every folder. For 1.20.1, put `:forge:` or `:fabric:` in front, and for 26.x, add `-Pmc=…`:
+
+| Command | What it does |
+| --- | --- |
+| `./gradlew runClient` | Starts the game with Create and the mod |
+| `./gradlew runGameTestServer` | Runs the in-game tests |
+| `./gradlew curseforge` | Uploads the jar, see [Publishing](#publishing) |
+
+In `26.x`, each Minecraft version has a file in [`versions/`](26.x/versions), and the code that differs between them is in the `src/before_…` and `src/from_…` folders. In `1.20.1`, almost everything is in [`common/`](1.20.1/common). The Forge jar runs on NeoForge 1.20.1 too: add `-Pneoforge` to test it there.
+
+**Branding:** the images are drawn in code as well. See [`branding/`](branding).
+
+<a name="publishing"></a>
+<img src="branding/headers/publishing.png" alt="Publishing" width="100%">
+
+The [publish-curseforge](https://github.com/ISenseHostility/Create-Bubbleworks/actions/workflows/publish-curseforge.yml) workflow builds and tests each version, then uploads the files to CurseForge. It only runs when somebody starts it. It needs two things, once, under *Settings → Secrets and variables → Actions*:
+
+| Kind | Name | Value |
+| --- | --- | --- |
+| Secret | `CURSEFORGE_TOKEN` | A [CurseForge API token](https://legacy.curseforge.com/account/api-tokens) |
+| Variable | `CURSEFORGE_PROJECT_ID` | The number under *Project ID* on the CurseForge page |
+
+For a new release:
+
+1. Raise `mod_version` in [`mod.properties`](mod.properties), and describe the changes in [`CHANGELOG.md`](CHANGELOG.md).
+2. Go to *Actions → publish-curseforge → Run workflow*, and tick the versions to publish.
+3. Tick *Dry run* the first time. It checks everything, but uploads nothing.
+
+The text for the CurseForge page is in [`curseforge.html`](curseforge.html). Paste it into the source view of the description editor.
+
+<a name="support"></a>
+<img src="branding/headers/support.png" alt="Support" width="100%">
+
+Found a bug, or have an idea? Open an [issue](https://github.com/ISenseHostility/Create-Bubbleworks/issues). For a bug, please include your Minecraft, loader and Create versions, and your `latest.log`.
+
+Create: Bubbleworks is a fan-made addon. It isn't made or endorsed by the Create team or Mojang.
+
+<img src="branding/footer.gif" alt="Keep it bubbly. No sheep were popped in the making of this addon." width="100%">
+
+<div align="center">
+
+© 2026 ISenseHostility, under the [MIT License](LICENSE)
+
+</div>

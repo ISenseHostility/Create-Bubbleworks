@@ -1,0 +1,34 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_basin": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "create:basin"
+            ]
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "bubbleworks:mechanical_bubbler"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_basin"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "bubbleworks:mechanical_bubbler"
+    ]
+  }
+}

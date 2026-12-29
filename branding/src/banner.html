@@ -1,0 +1,148 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Create: Bubbleworks: banner</title>
+<link rel="stylesheet" href="lib/base.css">
+<script src="lib/pixel.js"></script>
+<style>
+  #art { width: 1600px; height: 512px; }
+  .create { position: absolute; left: 70px; top: 62px; }
+  .create .wordmark { font-size: 84px; --o: 6px; }
+  .title { position: absolute; left: 64px; top: 124px; }
+  .title .wordmark { font-size: 196px; --o: 8px; }
+  .tagline {
+    position: absolute; left: 70px; top: 312px;
+    font: 500 32px/1.25 'Pixelify Sans', sans-serif;
+    color: var(--cream);
+    text-shadow: 0 4px 0 var(--ink), 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 -4px 0 var(--ink), 4px 4px 0 var(--ink), -4px 4px 0 var(--ink);
+  }
+  .tagline b { color: var(--pink); font-weight: 500; }
+  .chips { position: absolute; left: 70px; top: 418px; display: flex; gap: 14px; }
+  .chip { font-size: 20px; padding: 4px 14px 6px; }
+</style>
+</head>
+<body>
+<div id="art">
+  <div class="layer">
+    <div class="create"><div class="wordmark">
+      <span class="back">Create:</span>
+      <span class="front"><i class="cream">Create:</i></span>
+    </div></div>
+    <div class="title"><div class="wordmark">
+      <span class="back">Bubbleworks</span>
+      <span class="front"><i class="soap">Bubbleworks</i></span>
+    </div></div>
+    <div class="tagline">Float your items around the factory.<br><b>Some sheep may want a ride, too.</b></div>
+    <div class="chips"><span class="chip">Fabric</span><span class="chip">Forge</span><span class="chip">NeoForge</span></div>
+  </div>
+</div>
+<script>
+  const { C, canvas, px, glow, draw, S, cog, bubble, pop, suds, tiles, bricks, glass, frame, scaled, rng, ready, param } = PX;
+  const W = 200, H = 64, SCALE = 8, FRAMES = 48;
+  const t = (+param('frame', 21) % FRAMES) / FRAMES; // 0..1 through the loop
+  const wave = (speed, start = 0) => Math.sin((t * speed + start) * 2 * Math.PI);
+
+  const art = canvas(W, H);
+  const c = art.getContext('2d', { willReadFrequently: true });
+  const FLOOR = 54;
+  c.fillStyle = C.w1;
+  c.fillRect(0, 0, W, H);
+  const inside = frame(c, W, H, 4, C.ink, null);
+  const inner = (x, y) => inside(x, y) && x > 0 && y > 0 && x < W - 1 && y < H - 1;
+  const wall = (x, y) => inner(x, y) && y < FLOOR;
+
+  // The wash house: tiles, darkest up by the ceiling.
+  tiles(c, W, H, [C.w1, C.w2, C.w2, C.w3, C.w3], wall, 12);
+  glow(c, 160, 34, 42, [C.w3, C.w4, C.w5], (x, y) => wall(x, y) && x % 8 !== 7 && y % 8 !== 7, 0.8);
+
+  // Cogwheels turning in the dark: a whole number of teeth per loop, so it repeats without a jump.
+  const turn = (cx, cy, r, teeth, dir, start) => {
+    const angle = start + dir * t * 4 * 2 * Math.PI / teeth;
+    cog(c, cx + 1, cy + 1, r, teeth, angle, { fill: C.w1, light: C.w1, dark: C.w1 }, wall);
+    cog(c, cx, cy, r, teeth, angle, { fill: C.w3, light: C.w4, dark: C.w2 }, wall);
+  };
+  turn(66, 12, 12, 11, 1, 0);
+  turn(86, 7, 9, 8, -1, 0.15);
+  turn(163, 28, 11, 10, 1, 0.3);
+
+  // Little bubbles rising in the background.
+  const rand = rng(77);
+  for (let k = 0; k < 15; k++) {
+    const x = 5 + rand() * 116, r = 1.3 + rand() * 2.2, start = rand(), laps = rand() < 0.4 ? 2 : 1;
+    const y = FLOOR + 5 - ((start + t * laps) % 1) * (FLOOR + 10);
+    bubble(c, W, H, x + wave(1, start) * 1.5, y, r, { turn: start + t, strength: 0.55, mask: wall });
+  }
+
+  // Floor: darker tiles, seen at a slant.
+  for (let x = 1; x < W - 1; x++) for (let y = FLOOR; y < H - 1; y++) {
+    if (!inner(x, y)) continue;
+    const row = Math.floor((y - FLOOR - 1) / 3), lit = Math.abs(x - 160) < 44;
+    let col = y === FLOOR ? C.w6 : (y - FLOOR) % 3 === 0 ? C.w1 : (x + row * 7) % 14 === 0 ? C.w1 : (Math.floor((x + row * 7) / 14) + row) % 2 ? C.w3 : C.w2;
+    if (lit && col === C.w3) col = C.w4;
+    if (lit && col === C.w2) col = C.w3;
+    px(c, x, y, col);
+  }
+
+  // The machine: a cogwheel on a shaft, the Mechanical Bubbler, a fan, a glass ceiling, a brick wall and a depot.
+  bricks(c, 186, 3, 13, FLOOR - 3, inner);
+  for (let y = 3; y < FLOOR; y++) px(c, 185, y, C.ink);
+  for (let x = 126; x < 133; x++) [C.ink, C.a5, C.a3, C.a1, C.ink].forEach((col, j) => px(c, x, 45 + j, col));
+  cog(c, 126, 47.5, 7.5, 8, t * 4 * 2 * Math.PI / 8, { fill: C.wood, light: C.woodLight, dark: C.a4 }, inner);
+  draw(c, S.fan((t * 12) % 1), 121, 14);
+  glass(c, W, H, 135, 3, 5, 10);
+  draw(c, S.depot(), 171, 47);
+
+  // The way of a bubble: up from the machine, along under the glass, and into the wall.
+  const R = 5, UP = 141.5, TOP = 19, LAUNCH = 36, WALL = 185 - R;
+  const path = (s) => {
+    const rise = 0.3, bend = 0.44, burst = 0.78;
+    const ease = (a) => a * a * (3 - 2 * a);
+    if (s < burst) {
+      const y = s < bend ? LAUNCH + (TOP - LAUNCH) * Math.min(1, ease(s / bend)) : TOP;
+      const along = Math.max(0, (s - rise) / (burst - rise));
+      return { x: UP + (WALL - UP) * along ** 1.35, y, state: 'float' };
+    }
+    const f = (s - burst) / (1 - burst);
+    return { x: WALL - 1.5 * f, y: Math.min(44, TOP + 31 * f * f * 1.45), state: 'fall', f };
+  };
+  const loads = [S.gem(), S.apple(), S.cogItem()];
+  const riders = loads.map((spr, k) => ({ spr, k, s: (t + k / loads.length) % 1 }));
+  riders.forEach(({ spr, k, s }) => {
+    const p = path(s), grow = Math.min(1, 0.45 + s * 9);
+    const y = p.y + (p.state === 'float' ? Math.sin((s * 6 + k) * Math.PI) * 0.4 : 0);
+    draw(c, spr, Math.round(p.x - spr.w / 2), Math.round(y - spr.h / 2 + (1 - grow) * 4));
+    if (p.state === 'float') bubble(c, W, H, p.x, y + (1 - grow) * 4, R * grow, { turn: s * 2, wobble: Math.sin(s * 14 * Math.PI) * (s < 0.15 ? 1.6 : 0.8), mask: inner });
+    else if (p.f < 0.5) pop(c, WALL, TOP, R, p.f / 0.5, wall);
+  });
+  // The last load is still lying on the depot when the next bubble sets off.
+  riders.forEach(({ spr, s }) => { if (s < 0.2) draw(c, spr, Math.round(WALL - 1.5 - spr.w / 2), Math.round(44 - spr.h / 2)); });
+
+  // Wind from the fan.
+  for (let k = 0; k < 5; k++) {
+    const u = (t * 4 + k / 5) % 1, x = 135 + u * 22, y = 16 + (k * 3) % 8;
+    for (let i = 0; i < 3; i++) if (u < 0.85) px(c, Math.floor(x) + i, y, i === 1 ? C.w7 : C.w6);
+  }
+
+  // The machine again, in front of the bubble it's blowing. A puff of foam sits on the grate.
+  draw(c, S.bubbler((t * 6) % 1), 133, 40);
+
+  // A sheep, taking the scenic route.
+  const sy = 37 + wave(1) * 1.8, sx = 162 + wave(1, 0.25) * 1.2;
+  for (let x = -6; x <= 6; x++) for (let y = 0; y < 2; y++) if (Math.abs(x) < 6 - y * 2) px(c, Math.round(sx) + x, FLOOR + 2 + y, C.w1);
+  const sheep = S.sheep(Math.floor(t * 8) % 2);
+  draw(c, sheep, Math.round(sx - sheep.w / 2 + 0.5), Math.round(sy - sheep.h / 2 + 0.5));
+  bubble(c, W, H, sx, sy, 11.5, { turn: t, wobble: wave(2) * 0.6, mask: inner });
+
+  // Suds along the floor and hanging from the ceiling.
+  suds(c, 0, 118, H - 2, (x) => 3.5 + Math.sin(x / 7) * 1.6 + (x < 12 ? (12 - x) * 0.7 : 0) - (x > 100 ? (x - 100) * 0.18 : 0), inner, 3, t);
+  suds(c, 168, 200, H - 2, (x) => 1 + (x - 168) * 0.17, inner, 8, t);
+  suds(c, 0, 58, 0, (x) => 4.5 + Math.sin(x / 5 + 1) * 1.8 - x * 0.08, inner, 21, t, -1);
+  suds(c, 98, 200, 0, (x) => 2.2 + Math.sin(x / 6) * 1.2, inner, 22, t, -1);
+
+  frame(c, W, H, 4, C.ink, null);
+  document.getElementById('art').prepend(scaled(art, SCALE));
+  ready();
+</script>
+</body>
+</html>

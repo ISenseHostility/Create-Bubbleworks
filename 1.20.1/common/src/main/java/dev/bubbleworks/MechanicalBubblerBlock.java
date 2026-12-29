@@ -1,0 +1,87 @@
+package dev.bubbleworks;
+
+import com.simibubi.create.content.kinetics.base.HorizontalAxisKineticBlock;
+import com.simibubi.create.foundation.block.IBE;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.PathComputationType;
+import net.minecraft.world.phys.BlockHitResult;
+
+public class MechanicalBubblerBlock extends HorizontalAxisKineticBlock implements IBE<MechanicalBubblerBlockEntity> {
+
+	public MechanicalBubblerBlock(Properties properties) {
+		super(properties);
+	}
+
+	/** Buckets and other fluid containers fill or drain the soap tank, an empty hand takes out the waiting items. */
+	@Override
+	public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
+		BlockHitResult hit) {
+		ItemStack held = player.getItemInHand(hand);
+		return onBlockEntityUse(level, pos, be -> {
+			if (held.isEmpty())
+				return takeWaitingItems(level, pos, player, hand, be);
+			return Platform.INSTANCE.exchangeFluid(level, player, hand, held, be) ? InteractionResult.SUCCESS
+				: InteractionResult.PASS;
+		});
+	}
+
+	private static InteractionResult takeWaitingItems(Level level, BlockPos pos, Player player, InteractionHand hand,
+		MechanicalBubblerBlockEntity be) {
+		ItemStack waiting = be.inventory.getItem();
+		if (waiting.isEmpty() || hand != InteractionHand.MAIN_HAND)
+			return InteractionResult.PASS;
+		if (!level.isClientSide) {
+			be.inventory.setItem(ItemStack.EMPTY);
+			player.getInventory()
+				.placeItemBackInInventory(waiting);
+			level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, .2f,
+				1f + level.random.nextFloat());
+		}
+		return InteractionResult.sidedSuccess(level.isClientSide);
+	}
+
+	/** Items dropped onto the grate fall into the machine. */
+	@Override
+	public void updateEntityAfterFallOn(BlockGetter level, Entity entity) {
+		super.updateEntityAfterFallOn(level, entity);
+		if (entity.level().isClientSide || !(entity instanceof ItemEntity itemEntity) || !entity.isAlive())
+			return;
+		BlockPos pos = BlockPos.containing(entity.getX(), entity.getY() - 0.2, entity.getZ());
+		withBlockEntityDo(level, pos, be -> {
+			ItemStack remainder = be.inventory.addItem(itemEntity.getItem());
+			if (remainder.isEmpty())
+				itemEntity.discard();
+			else if (remainder.getCount() != itemEntity.getItem()
+				.getCount())
+				itemEntity.setItem(remainder);
+		});
+	}
+
+	@Override
+	public boolean isPathfindable(BlockState state, BlockGetter level, BlockPos pos, PathComputationType type) {
+		return false;
+	}
+
+	@Override
+	public Class<MechanicalBubblerBlockEntity> getBlockEntityClass() {
+		return MechanicalBubblerBlockEntity.class;
+	}
+
+	@Override
+	public BlockEntityType<? extends MechanicalBubblerBlockEntity> getBlockEntityType() {
+		return BubbleRegistry.MECHANICAL_BUBBLER_BE.get();
+	}
+}
