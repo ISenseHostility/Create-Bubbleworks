@@ -1,4 +1,4 @@
-<img src="logo.png" alt="Create: Bubbleworks" width="520">
+<img src="logo.gif" alt="Create: Bubbleworks" width="520">
 
 # Branding
 
@@ -12,17 +12,17 @@ something changes.
 | --- | --- | --- |
 | [`icon.png`](icon.png) | 512 × 512 | Project avatar on CurseForge |
 | [`icon.gif`](icon.gif) | 512 × 512 | The same icon, wobbling |
-| [`logo.png`](logo.png) | 1465 × 300 | Icon and wordmark, transparent background |
+| [`logo.gif`](logo.gif) | 1465 × 300 | Icon and wordmark, transparent background |
 | [`banner.gif`](banner.gif) | 1600 × 512 | Animated banner at the top of the README and the CurseForge page |
 | [`how-it-works.gif`](how-it-works.gif) | 1600 × 464 | The four steps, animated |
-| [`recipes.png`](recipes.png) | 1600 × 496 | Both recipes |
+| [`recipes.gif`](recipes.gif) | 1600 × 496 | Both recipes, animated |
 | [`footer.gif`](footer.gif) | 1600 × 208 | Animated closing banner |
-| [`headers/`](headers) | 1600 × 160 | Section headers |
+| [`headers/`](headers) | 1600 × 160 | Animated section headers |
 | [`badges/`](badges) | 80 px high | Download, loader, LTS and dependency badges. Show them at `height="40"` |
 | [`in-game/`](in-game) | varies | Pictures taken in the game |
 | [`../shared/src/main/resources/bubbleworks.png`](../shared/src/main/resources/bubbleworks.png) | 256 × 256 | The mod icon in the game |
 
-Every animation has a `.png` next to it with the same picture, standing still. The badges are rendered at twice their
+Every animation has a `.png` next to it with the same picture, standing still: its first frame. The badges are rendered at twice their
 display size, so they stay sharp on high-density screens.
 
 ## Where they're used
@@ -40,6 +40,7 @@ npm install
 npx playwright install chromium
 npm run render              # everything
 npm run render -- headers/  # only outputs whose path contains "headers/"
+npm run render -- .gif      # only what moves
 ```
 
 [`render.js`](render.js) lists every output. To add a section header or badge, add a line to its `headers` or `badges`

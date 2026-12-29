@@ -22,7 +22,7 @@
 </div>
 
 <a name="about"></a>
-<img src="branding/headers/about.png" alt="About" width="100%">
+<img src="branding/headers/about.gif" alt="About" width="100%">
 
 **Create: Bubbleworks** is a small addon for [Create](https://www.curseforge.com/minecraft/mc-mods/create) that moves your things by bubble. The **Mechanical Bubbler** wraps every stack of items you give it in a soap bubble, which floats up and away. Blow it along with a fan, guide it with glass, and pop it where you want the items to land. Small mobs get a ride too.
 
@@ -31,7 +31,7 @@
 </div>
 
 <a name="features"></a>
-<img src="branding/headers/features.png" alt="Features" width="100%">
+<img src="branding/headers/features.gif" alt="Features" width="100%">
 
 - **🫧 A bubble for every stack:** feed the Bubbler by belt, funnel or hand, or just drop items on top. Each stack gets a bubble of its own.
 - **🐑 Mobs can fly:** a sheep, pig, chicken or any other mob of up to 1.5 blocks that stands on the Bubbler is wrapped up as well. It lands unharmed when its bubble pops, as long as it doesn't fall far.
@@ -42,7 +42,7 @@
 - **🥽 At home in Create:** a Ponder scene, goggle readouts, stress and Create's own item tooltips.
 
 <a name="how-it-works"></a>
-<img src="branding/headers/how-it-works.png" alt="How it works" width="100%">
+<img src="branding/headers/how-it-works.gif" alt="How it works" width="100%">
 
 <img src="branding/how-it-works.gif" alt="Soap it with a bucket, spin it with a shaft, load it with items or a mob, steer it with fans and glass" width="100%">
 
@@ -69,15 +69,15 @@
 </div>
 
 <a name="recipes"></a>
-<img src="branding/headers/recipes.png" alt="Recipes" width="100%">
+<img src="branding/headers/recipes.gif" alt="Recipes" width="100%">
 
-<img src="branding/recipes.png" alt="Mechanical Bubbler: a shaft over a basin, with a copper sheet on either side of the basin. Soap: a slime ball, bone meal and a bucket of water, mixed in a basin." width="100%">
+<img src="branding/recipes.gif" alt="Mechanical Bubbler: a shaft over a basin, with a copper sheet on either side of the basin. Soap: a slime ball, bone meal and a bucket of water, mixed in a basin." width="100%">
 
 - **Mechanical Bubbler:** a shaft above a basin, with a copper sheet on either side of the basin.
 - **Soap:** a slime ball, bone meal and 1 bucket of water in a basin under a Mechanical Mixer make 1 bucket of Soap.
 
 <a name="installation"></a>
-<img src="branding/headers/installation.png" alt="Installation" width="100%">
+<img src="branding/headers/installation.gif" alt="Installation" width="100%">
 
 Download the file for your Minecraft version and loader from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/create-bubbleworks) and put it in your `mods` folder, together with what it needs:
 
@@ -91,7 +91,7 @@ Download the file for your Minecraft version and loader from [CurseForge](https:
 In multiplayer, both the server and the players need it, just like Create.
 
 <a name="supported-versions"></a>
-<img src="branding/headers/supported-versions.png" alt="Supported versions" width="100%">
+<img src="branding/headers/supported-versions.gif" alt="Supported versions" width="100%">
 
 Every version below is a long-term support (**LTS**) version: they all get new features and bug fixes.
 
@@ -106,7 +106,7 @@ Every version below is a long-term support (**LTS**) version: they all get new f
 The gaps are versions that Create isn't out for. There is no official Create for Minecraft 26.x yet, so those files are for [Create Fly](https://www.curseforge.com/minecraft/mc-mods/create-fly), an unofficial port of Create to Fabric by ZurrTum.
 
 <a name="compatibility"></a>
-<img src="branding/headers/compatibility.png" alt="Compatibility" width="100%">
+<img src="branding/headers/compatibility.gif" alt="Compatibility" width="100%">
 
 Modpacks and other mods can change what bubbles do with these tags:
 
@@ -117,7 +117,7 @@ Modpacks and other mods can change what bubbles do with these tags:
 | Fluid tag `bubbleworks:soap` | Fluids that the Bubbler accepts |
 
 <a name="faq"></a>
-<img src="branding/headers/faq.png" alt="FAQ" width="100%">
+<img src="branding/headers/faq.gif" alt="FAQ" width="100%">
 
 **My Bubbler spins, but there are no bubbles.**<br>
 Look at it with goggles on. It needs at least 50 mB of Soap for items and 200 mB for a mob. The space above it also has to be free of blocks.
@@ -141,7 +141,7 @@ Yes, hit it. Of course you can.
 Yes. It pours the Soap out in front of it.
 
 <a name="building"></a>
-<img src="branding/headers/building.png" alt="Building from source" width="100%">
+<img src="branding/headers/building.gif" alt="Building from source" width="100%">
 
 Each generation of Minecraft has a folder with its own Gradle build. Textures, models, texts and the Ponder schematic are the same everywhere, and live in [`shared/`](shared). The version and other details of the mod are in [`mod.properties`](mod.properties).
 
@@ -164,7 +164,7 @@ In `26.x`, each Minecraft version has a file in [`versions/`](26.x/versions), an
 **Branding:** the images are drawn in code as well. See [`branding/`](branding).
 
 <a name="publishing"></a>
-<img src="branding/headers/publishing.png" alt="Publishing" width="100%">
+<img src="branding/headers/publishing.gif" alt="Publishing" width="100%">
 
 The [publish-curseforge](https://github.com/ISenseHostility/Create-Bubbleworks/actions/workflows/publish-curseforge.yml) workflow builds and tests each version, then uploads the files to CurseForge. It only runs when somebody starts it. It needs two things, once, under *Settings → Secrets and variables → Actions*:
 
@@ -182,7 +182,7 @@ For a new release:
 The text for the CurseForge page is in [`curseforge.html`](curseforge.html). Paste it into the source view of the description editor.
 
 <a name="support"></a>
-<img src="branding/headers/support.png" alt="Support" width="100%">
+<img src="branding/headers/support.gif" alt="Support" width="100%">
 
 Found a bug, or have an idea? Open an [issue](https://github.com/ISenseHostility/Create-Bubbleworks/issues). For a bug, please include your Minecraft, loader and Create versions, and your `latest.log`.
 

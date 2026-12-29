@@ -48,14 +48,19 @@ const jobs = [
   { page: 'icon.html', query: { scale: 16 }, out: 'icon.gif', frames: 24, delay: 90 },
   { page: 'icon.html', query: { scale: 8 }, out: '../shared/src/main/resources/bubbleworks.png' },
   { page: 'logo.html', out: 'logo.png' },
+  { page: 'logo.html', out: 'logo.gif', frames: 24, delay: 90 },
   { page: 'banner.html', out: 'banner.png' },
   { page: 'banner.html', out: 'banner.gif', frames: 48, delay: 90 },
   { page: 'how-it-works.html', out: 'how-it-works.png' },
   { page: 'how-it-works.html', out: 'how-it-works.gif', frames: 32, delay: 90 },
   { page: 'recipes.html', out: 'recipes.png' },
+  { page: 'recipes.html', out: 'recipes.gif', frames: 40, delay: 90 },
   { page: 'footer.html', out: 'footer.png' },
   { page: 'footer.html', out: 'footer.gif', frames: 32, delay: 100 },
-  ...headers.map(([file, title, icon]) => ({ page: 'header.html', query: { title, icon }, out: `headers/${file}.png` })),
+  ...headers.flatMap(([file, title, icon]) => [
+    { page: 'header.html', query: { title, icon }, out: `headers/${file}.png` },
+    { page: 'header.html', query: { title, icon }, out: `headers/${file}.gif`, frames: 24, delay: 90 },
+  ]),
   ...badges.map(([file, kind, q]) => ({ page: 'badge.html', query: { kind, ...q }, out: `badges/${file}.png` })),
 ];
 

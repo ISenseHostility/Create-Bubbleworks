@@ -24,8 +24,14 @@
   </div>
 </div>
 <script>
-  const { C, canvas, px, rect, vGradient, glow, draw, S, bubble, frame, scaled, ready } = PX;
-  const W = 200, H = 62, SCALE = 8;
+  const { C, canvas, px, rect, vGradient, glow, draw, S, bubble, pop, frame, scaled, ready, param } = PX;
+  const W = 200, H = 62, SCALE = 8, FRAMES = 40;
+  // Frame 0 is the still picture. Then the bubble bursts, the ingredients go in one by one, and out comes the result.
+  const now = +param('frame', 0) % FRAMES;
+  /** From 0 to 1 while the frame goes from `a` to `b`. */
+  const part = (a, b) => Math.max(0, Math.min(1, (now - a) / (b - a)));
+  /** A hop of `high` pixels that starts at frame `a` and takes `long` frames. */
+  const hop = (a, long, high) => (now > a && now < a + long ? Math.round(Math.sin(part(a, a + long) * Math.PI) * high) : 0);
 
   const art = canvas(W, H);
   const c = art.getContext('2d', { willReadFrequently: true });
@@ -40,24 +46,41 @@
     rect(c, x + 1, y + s - 1, s - 1, 1, C.w5); rect(c, x + s - 1, y + 1, 1, s - 1, C.w5);
   };
   const recipe = (x0, y0, rows, result) => {
+    let turn = 0;
     rows.forEach((row, j) => row.forEach((name, i) => {
       slot(x0 + i * 14, y0 + j * 14, 14);
       if (!name) return;
       const spr = S[name]();
-      draw(c, spr, x0 + i * 14 + Math.floor((14 - spr.w) / 2), y0 + j * 14 + Math.floor((14 - spr.h) / 2));
+      draw(c, spr, x0 + i * 14 + Math.floor((14 - spr.w) / 2), y0 + j * 14 + Math.floor((14 - spr.h) / 2) - hop(8 + 3 * turn++, 5, 2));
     }));
     const mid = y0 + rows.length * 7;
-    draw(c, S.next(), x0 + 44, mid - 4);
+    draw(c, S.next(), x0 + 44 + hop(19, 7, 2), mid - 4);
     slot(x0 + 56, mid - 15, 30);
     glow(c, x0 + 71, mid, 16, [C.w2, C.w3, C.w4], (x, y) => x > x0 + 56 && x < x0 + 85 && y > mid - 15 && y < mid + 14);
     result(x0 + 71, mid);
   };
   const K = 'copperSheet';
   recipe(7, 15, [[null, 'shaft', null], [K, 'basin', K]], (x, y) => {
-    draw(c, S.bubbler(), x - 8, y - 4);
-    bubble(c, W, H, x + 1, y - 7, 4.4, { turn: 0.15 });
+    const inSlot = (X, Y) => X > x - 15 && X < x + 14 && Y > y - 15 && Y < y + 14, turned = 0.15 + now / FRAMES;
+    draw(c, S.bubbler(now / FRAMES * 4), x - 8, y - 4);
+    // The bubble of the still picture floats up a little and bursts. The next one grows out of the grate.
+    if (now < 6) bubble(c, W, H, x + 1, y - 7 - part(0, 6) * 2, 4.4, { turn: turned, wobble: Math.sin(now / 3 * Math.PI) * 0.7, mask: inSlot });
+    else if (now < 10) pop(c, x + 1, y - 9, 4.4, part(6, 10), inSlot);
+    else if (now > 25) {
+      const r = 0.8 + 3.6 * part(25, 35);
+      bubble(c, W, H, x + 1, y - 2.6 - r, r, { turn: turned, wobble: Math.sin(part(35, 40) * 2 * Math.PI) * 0.7, mask: inSlot });
+    }
   });
-  recipe(107, 22, [['slimeBall', 'boneMeal', 'waterBucket']], (x, y) => { const s = S.soapBucket(); draw(c, s, Math.round(x - s.w / 2), Math.round(y - s.h / 2)); });
+  recipe(107, 22, [['slimeBall', 'boneMeal', 'waterBucket']], (x, y) => { const s = S.soapBucket(); draw(c, s, Math.round(x - s.w / 2), Math.round(y - s.h / 2));
+    // Little bubbles come off the fresh soap.
+    [[-3, 24, 1.7], [2, 27, 2.2], [0, 31, 1.4]].forEach(([dx, from, r], k) => {
+      const up = part(from, from + 8), last = part(from + 6, from + 9);
+      if (now <= from || last === 1) return;
+      const X = x + dx + Math.sin(up * Math.PI + k) * 1.2, Y = y - 4 - up * 7;
+      if (now < from + 7) bubble(c, W, H, X, Y, r * (0.6 + 0.4 * Math.min(1, up * 3)), { turn: up + k / 3 });
+      else pop(c, X, Y, r, last);
+    });
+  });
 
   frame(c, W, H, 3, C.ink, null);
   document.getElementById('art').prepend(scaled(art, SCALE));
