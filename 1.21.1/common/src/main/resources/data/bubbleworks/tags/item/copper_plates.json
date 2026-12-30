@@ -1,0 +1,7 @@
+{
+  "values": [
+    { "id": "#c:plates/copper", "required": false },
+    { "id": "#c:copper_plates", "required": false },
+    "create:copper_sheet"
+  ]
+}

@@ -76,6 +76,18 @@ public class MechanicalBubblerBlock extends HorizontalAxisKineticBlock implement
 	}
 
 	@Override
+	public boolean hasAnalogOutputSignal(BlockState state) {
+		return true;
+	}
+
+	/** Shows how much soap is left. */
+	@Override
+	public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+		return getBlockEntityOptional(level, pos).map(MechanicalBubblerBlockEntity::getComparatorSignal)
+			.orElse(0);
+	}
+
+	@Override
 	public Class<MechanicalBubblerBlockEntity> getBlockEntityClass() {
 		return MechanicalBubblerBlockEntity.class;
 	}

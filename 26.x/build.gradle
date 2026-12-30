@@ -161,4 +161,6 @@ tasks.register('curseforge', TaskPublishCurseForge) {
     file.addJavaVersion("Java ${java_version}")
     file.addEnvironment('Client', 'Server')
     file.addRequirement('create-fly', 'fabric-api')
+
+    doLast { uploadArtifacts.each { if (it.curseFileId) logger.lifecycle("CurseForge file ID: ${it.curseFileId}") } }
 }

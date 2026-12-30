@@ -40,6 +40,9 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ComparatorBlock;
+import net.minecraft.world.level.block.WallSignBlock;
+import net.minecraft.world.level.block.entity.ComparatorBlockEntity;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -223,6 +226,30 @@ public class BubbleTests {
 		helper.succeed();
 	}
 
+	@GameTest(structure = STRUCTURE, maxTicks = 400)
+	public void comparatorShowsTheSoap(GameTestHelper helper) {
+		MechanicalBubblerBlockEntity be = setUp(helper, 256, 1000);
+		BlockPos pos = BUBBLER.north();
+		helper.setBlock(pos.below(), Blocks.STONE);
+		helper.setBlock(pos, Blocks.COMPARATOR.defaultBlockState()
+			.setValue(ComparatorBlock.FACING, Direction.SOUTH));
+		helper.startSequence()
+			.thenWaitUntil(() -> check(helper, comparator(helper, pos) == 8, "half a tank gives " + comparator(helper, pos)))
+			.thenExecute(() -> helper.onEachTick(() -> {
+				if (be.inventory.getItem()
+					.isEmpty())
+					be.inventory.setItem(new ItemStack(Items.COBBLESTONE));
+			}))
+			.thenWaitUntil(() -> check(helper, comparator(helper, pos) == 0, "still gives " + comparator(helper, pos)))
+			.thenExecute(() -> check(helper, bubbles(helper).size() == 20, "ran out after " + bubbles(helper).size()))
+			.thenSucceed();
+	}
+
+	private static int comparator(GameTestHelper helper, BlockPos pos) {
+		return helper.getBlockEntity(pos, ComparatorBlockEntity.class)
+			.getOutputSignal();
+	}
+
 	@GameTest(structure = STRUCTURE, maxTicks = 100)
 	public void droppedItemsFallIntoTheMachine(GameTestHelper helper) {
 		MechanicalBubblerBlockEntity be = setUp(helper, 0, 0);
@@ -363,6 +390,27 @@ public class BubbleTests {
 		check(helper, loaded instanceof BubbleEntity copy && copy.getItem()
 			.getCount() == 21 && copy.getBbWidth() == BubbleEntity.ITEM_BUBBLE_SIZE, "contents changed on reload");
 		helper.succeed();
+	}
+
+	// Soap
+
+	@GameTest(structure = STRUCTURE, maxTicks = 600)
+	public void fanThroughSoapWashesItems(GameTestHelper helper) {
+		for (int x = 0; x < 9; x++) {
+			helper.setBlock(x, 1, 4, Blocks.STONE);
+			helper.setBlock(x, 2, 3, Blocks.GLASS);
+			helper.setBlock(x, 2, 5, Blocks.GLASS);
+		}
+		// The sign keeps the Soap in its place, but lets the air through
+		helper.setBlock(3, 2, 4, Blocks.OAK_WALL_SIGN.defaultBlockState()
+			.setValue(WallSignBlock.FACING, Direction.SOUTH));
+		helper.setBlock(2, 2, 4, BubbleRegistry.SOAP_BLOCK);
+		helper.setBlock(6, 2, 4, Blocks.STONE);
+		helper.setBlock(1, 2, 4, AllBlocks.ENCASED_FAN.defaultBlockState()
+			.setValue(EncasedFanBlock.FACING, Direction.EAST));
+		motor(helper, new BlockPos(0, 2, 4), Direction.EAST, 64);
+		helper.spawnItem(Items.ICE, 4.5f, 2.2f, 4.5f);
+		helper.succeedWhen(() -> check(helper, loose(helper, Items.PACKED_ICE) == 1, "the item was not washed"));
 	}
 
 	// Recipes

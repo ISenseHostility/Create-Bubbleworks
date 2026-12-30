@@ -1,146 +1,122 @@
 import net.darkhax.curseforgegradle.TaskPublishCurseForge
 
 plugins {
-    id 'java-library'
-    id 'idea'
-    id 'net.neoforged.moddev' version '2.0.141'
-    id 'net.darkhax.curseforgegradle' version '1.1.26'
+    id 'net.neoforged.moddev' version '2.0.141' apply false
+    id 'fabric-loom' version '1.11.8' apply false
+    id 'net.darkhax.curseforgegradle' version '1.1.26' apply false
 }
 
-group = mod_group
-version = mod_version
-base.archivesName = "create-bubbleworks-neoforge-${minecraft_version}"
+// Everything the two loaders have in common
+subprojects {
+    apply plugin: 'java-library'
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+    version = mod_version
+    group = mod_group
 
-sourceSets {
-    // Textures, models and texts are the same for every version of the mod
-    main.resources.srcDir '../shared/src/main/resources'
-    // In-game tests. Loaded by the dev runs only, never packed into the release jar.
-    gametest {
-        compileClasspath += sourceSets.main.output
-        runtimeClasspath += sourceSets.main.output
-    }
-}
-
-configurations {
-    gametestCompileClasspath.extendsFrom compileClasspath
-    gametestRuntimeClasspath.extendsFrom runtimeClasspath
-}
-
-neoForge {
-    version = neo_version
-
-    parchment {
-        minecraftVersion = minecraft_version
-        mappingsVersion = parchment_version
+    base {
+        archivesName = "create-bubbleworks-${project.name}-${minecraft_version}"
     }
 
-    addModdingDependenciesTo(sourceSets.gametest)
+    java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
-    mods {
-        "${mod_id}" {
-            sourceSet(sourceSets.main)
-            sourceSet(sourceSets.gametest)
+    def common = rootProject.file('common/src')
+
+    sourceSets {
+        main {
+            java.srcDir "$common/main/java"
+            resources.srcDir "$common/main/resources"
+            // Textures, models and texts are the same for every version of the mod
+            resources.srcDir rootProject.file('../shared/src/main/resources')
+        }
+        // In-game tests. Kept apart from the main sources so they never end up in the released jars.
+        gametest {
+            java.srcDir "$common/gametest/java"
+            resources.srcDir "$common/gametest/resources"
+            compileClasspath += main.output + main.compileClasspath
+            runtimeClasspath += main.output + main.runtimeClasspath
         }
     }
 
-    runs {
-        configureEach {
-            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
-            logLevel = org.slf4j.event.Level.INFO
-        }
-        client {
-            client()
-        }
-        server {
-            server()
-            gameDirectory = project.file('run/server')
-            programArgument '--nogui'
-        }
-        gameTestServer {
-            type = 'gameTestServer'
-            gameDirectory = project.file('run/gametest')
+    // Create, Ponder and Flywheel
+    repositories {
+        maven { url = 'https://maven.createmod.net' }
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+    }
+
+    tasks.named('jar') {
+        from(rootProject.file('../LICENSE')) {
+            rename { "${it}_${mod_id}" }
         }
     }
-}
 
-repositories {
-    maven { url = 'https://maven.createmod.net' } // Create, Ponder, Flywheel
-    maven { url = 'https://maven.ithundxr.dev/snapshots' } // Registrate
-    maven { url = 'https://raw.githubusercontent.com/Fuzss/modresources/main/maven' } // Config API, used by Ponder
-}
-
-dependencies {
-    implementation("com.simibubi.create:create-${minecraft_version}:${create_version}:slim") { transitive = false }
-    implementation("net.createmod.ponder:ponder-neoforge:${ponder_version}+mc${minecraft_version}")
-    compileOnly("dev.engine-room.flywheel:flywheel-neoforge-api-${minecraft_version}:${flywheel_version}")
-    runtimeOnly("dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}:${flywheel_version}")
-    implementation("com.tterrag.registrate:Registrate:${registrate_version}")
-}
-
-def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
-    def props = [
-        mod_id              : mod_id,
-        mod_name            : mod_name,
-        mod_version         : mod_version,
-        mod_license         : mod_license,
-        mod_author          : mod_author,
-        mod_issues          : mod_issues,
-        mod_homepage        : mod_homepage,
-        mod_description     : mod_description,
-        minecraft_version   : minecraft_version,
-        neo_version         : neo_version,
-        create_version_range: create_version_range,
-    ]
-    inputs.properties props
-    expand props
-    from 'src/main/templates'
-    into 'build/generated/sources/modMetadata'
-}
-sourceSets.main.resources.srcDir generateModMetadata
-neoForge.ideSyncTask generateModMetadata
-
-tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8'
-}
-
-jar {
-    from('../LICENSE') {
-        rename { "${it}_${mod_id}" }
+    // Fills in the ${...} placeholders
+    tasks.named('processResources') {
+        def props = [
+            minecraft_version: minecraft_version,
+            mod_id           : mod_id,
+            mod_name         : mod_name,
+            mod_description  : mod_description,
+            mod_version      : mod_version,
+            mod_license      : mod_license,
+            mod_author       : mod_author,
+            mod_homepage     : mod_homepage,
+            mod_sources      : mod_sources,
+            mod_issues       : mod_issues,
+            neo_version      : neo_version,
+            create_range     : create_version_range
+        ]
+        inputs.properties props
+        filesMatching(['META-INF/neoforge.mods.toml', 'fabric.mod.json']) {
+            expand props
+        }
     }
-}
 
-// A game that crashes before the first test can still exit without an error
-tasks.matching { it.name == 'runGameTestServer' }.configureEach {
-    def log = project.file('run/gametest/logs/latest.log')
-    doFirst {
-        log.delete()
+    // A game that crashes before the first test can still exit without an error
+    tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+        def log = project.file('run/gametest/logs/latest.log')
+        doFirst {
+            log.delete()
+        }
+        doLast {
+            if (!log.exists() || !(log.text =~ /All [1-9]\d* required tests passed/))
+                throw new GradleException("The game tests did not run to the end, see $log")
+        }
     }
-    doLast {
-        if (!log.exists() || !(log.text =~ /All [1-9]\d* required tests passed/))
-            throw new GradleException("The game tests did not run to the end, see $log")
+
+    // Uploads the jar to CurseForge. The token and the project ID come from the environment, see the README.
+    afterEvaluate {
+        def neoforge = project.name == 'neoforge'
+
+        tasks.register('curseforge', TaskPublishCurseForge) {
+            group = 'publishing'
+            description = "Publishes the ${neoforge ? 'NeoForge' : 'Fabric'} build to CurseForge."
+            dependsOn 'build'
+
+            apiToken = System.getenv('CURSEFORGE_TOKEN') ?: 'none'
+            // Checks everything, and prints what would be sent, without uploading
+            debugMode = System.getenv('CURSEFORGE_DRY_RUN') == 'true'
+
+            def file = upload(System.getenv('CURSEFORGE_PROJECT_ID') ?: 0, tasks.named(neoforge ? 'jar' : 'remapJar').flatMap { it.archiveFile })
+            file.displayName = "${mod_name} ${mod_version} (${neoforge ? 'NeoForge' : 'Fabric'} ${minecraft_version})"
+            file.releaseType = System.getenv('CURSEFORGE_RELEASE_TYPE') ?: 'release'
+            file.changelogType = 'markdown'
+            file.changelog = rootProject.file('../CHANGELOG.md')
+            file.addGameVersion(minecraft_version)
+            file.addJavaVersion('Java 21')
+            file.addEnvironment('Client', 'Server')
+            if (neoforge) {
+                file.addModLoader('NeoForge')
+                file.addRequirement('create')
+            } else {
+                file.addModLoader('Fabric')
+                // Create Refabricated isn't on CurseForge. The project create-refab there is a different mod.
+                file.addRequirement('fabric-api')
+            }
+
+            doLast { uploadArtifacts.each { if (it.curseFileId) logger.lifecycle("CurseForge file ID: ${it.curseFileId}") } }
+        }
     }
-}
-
-// Uploads the jar to CurseForge. The token and the project ID come from the environment, see the README.
-tasks.register('curseforge', TaskPublishCurseForge) {
-    group = 'publishing'
-    description = 'Publishes the NeoForge build to CurseForge.'
-    dependsOn 'build'
-
-    apiToken = System.getenv('CURSEFORGE_TOKEN') ?: 'none'
-    // Checks everything, and prints what would be sent, without uploading
-    debugMode = System.getenv('CURSEFORGE_DRY_RUN') == 'true'
-
-    def file = upload(System.getenv('CURSEFORGE_PROJECT_ID') ?: 0, tasks.named('jar', Jar).flatMap { it.archiveFile })
-    file.displayName = "${mod_name} ${mod_version} (NeoForge ${minecraft_version})"
-    file.releaseType = System.getenv('CURSEFORGE_RELEASE_TYPE') ?: 'release'
-    file.changelogType = 'markdown'
-    file.changelog = project.file('../CHANGELOG.md')
-    file.addGameVersion(minecraft_version)
-    file.addModLoader('NeoForge')
-    file.addJavaVersion('Java 21')
-    file.addEnvironment('Client', 'Server')
-    file.addRequirement('create')
 }

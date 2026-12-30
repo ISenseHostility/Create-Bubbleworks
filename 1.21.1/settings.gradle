@@ -2,6 +2,7 @@ pluginManagement {
     repositories {
         gradlePluginPortal()
         maven { url = 'https://maven.neoforged.net/releases' }
+        maven { url = 'https://maven.fabricmc.net' }
     }
 }
 
@@ -17,3 +18,5 @@ gradle.beforeProject { Project p ->
 }
 
 rootProject.name = 'create-bubbleworks-1.21.1'
+// common/ isn't a project: each loader compiles those sources itself, against its own version of Create
+include 'neoforge', 'fabric'

@@ -99,6 +99,18 @@ public class MechanicalBubblerBlock extends LandingBlock implements IBE<Mechanic
 	}
 
 	@Override
+	protected boolean hasAnalogOutputSignal(BlockState state) {
+		return true;
+	}
+
+	/** Shows how much soap is left. */
+	@Override
+	protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction side) {
+		return getBlockEntityOptional(level, pos).map(MechanicalBubblerBlockEntity::getComparatorSignal)
+			.orElse(0);
+	}
+
+	@Override
 	public Class<MechanicalBubblerBlockEntity> getBlockEntityClass() {
 		return MechanicalBubblerBlockEntity.class;
 	}

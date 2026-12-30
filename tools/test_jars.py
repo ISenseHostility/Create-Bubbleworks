@@ -14,6 +14,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -21,8 +22,8 @@ import threading
 import traceback
 
 from common import (ROOT, TARGETS, WORK, Failure, Server, at, calm_world, download, fetch, gradle_env, java_home,
-                    metadata, mod_version, modrinth, newest_create, pick_targets, server_files, soap, stacks,
-                    version_key)
+                    kill_all, metadata, mod_version, modrinth, newest_create, pick_targets, server_files, soap,
+                    stacks, version_key)
 
 G = -60  # the first layer of air in a flat world
 BUBBLER = "bubbleworks:mechanical_bubbler[axis=x]"
@@ -191,9 +192,14 @@ def check(name, good, detail=""):
 def factory(server, setup):
     """Hopper, Bubbler, a glass roof with a fan, a stone wall, and a hopper with a chest under it."""
     x, z = 8, 8
-    bubbler = (x, G, z)
+    bubbler, comparator = (x, G, z), (x + 1, G, z)
+    server.run(f"setblock {at(comparator)} minecraft:comparator[facing=west]")
     full_bubbler(server, setup, bubbler)
     check("a Mechanical Pump fills the tank with 2 buckets of Soap", tank(server, setup, bubbler) == 2000)
+    def signal():
+        return (server.data(f"block {at(comparator)}") or {}).get("OutputSignal")
+
+    server.until("a comparator gives 15 next to a full tank", lambda: signal() == 15)
     end = x + 5
     chest = (end, G, z)
     server.run(f"fill {x} {G + 2} {z - 1} {end} {G + 4} {z - 1} {GLASS}",
@@ -245,7 +251,26 @@ def factory(server, setup):
     check("nothing is left behind", not left, left)
     used = 2000 - tank(server, setup, bubbler)
     check("Soap is used per bubble", used % 50 == 0 and used <= 2000, f"{used} mB")
+    want = 1 + 14 * (2000 - used) // 2000 if used <= 1950 else 0
+    server.until(f"the comparator gives {want} with {2000 - used} mB left", lambda: signal() == want)
+    check("a comparator shows how much Soap is left", True)
     server.run(f"setblock {x - 1} {G} {z} minecraft:air", f"setblock {x - 2} {G + 4} {z} minecraft:air")
+
+
+def washing(server):
+    """A fan that blows through Soap, which a sign keeps in its place."""
+    x, z = 24, 8
+    server.run(f"fill {x} {G} {z - 1} {x + 5} {G} {z + 1} {GLASS}", f"fill {x + 1} {G} {z} {x + 4} {G} {z} minecraft:air",
+               f"setblock {x + 2} {G} {z} minecraft:oak_wall_sign[facing=south]",
+               f"setblock {x + 1} {G} {z} bubbleworks:soap",
+               f"setblock {x} {G} {z} create:encased_fan[facing=east]")
+    motor(server, x - 1, G, z, 64)
+    # 1.20.1 reads the one count, newer versions the other
+    server.run(f'summon minecraft:item {x + 3.5} {G + .2} {z + .5} {{Item:{{id:"minecraft:ice",count:3,Count:3b}}}}')
+    server.until("Soap washes ice", lambda: "minecraft:packed_ice" in " ".join(
+        server.run("execute as @e[type=minecraft:item] run data get entity @s Item")))
+    check("a fan that blows through Soap washes items", True)
+    server.run(f"fill {x - 1} {G} {z - 1} {x + 5} {G} {z + 1} minecraft:air", "kill @e[type=minecraft:item]")
 
 
 def flying_sheep(server, setup):
@@ -439,6 +464,7 @@ def test_jar(target):
             server.run("kill @e[type=!minecraft:player,type=!minecraft:item]")
             server.run("kill @e[type=minecraft:item]")
         factory(server, setup)
+        washing(server)
         flying_sheep(server, setup)
         before = leave_things(server, setup)
         server.stop()
@@ -462,6 +488,7 @@ def main():
     if not options.accept_eula:
         parser.error("the servers need --accept-eula, see https://aka.ms/MinecraftEULA")
 
+    signal.signal(signal.SIGTERM, lambda *_: (kill_all(), os._exit(1)))
     targets = pick_targets(options.only)
     with concurrent.futures.ThreadPoolExecutor(options.jobs) as pool:
         failed = [target.name for target, good in zip(targets, pool.map(test, targets)) if not good]

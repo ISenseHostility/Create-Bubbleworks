@@ -112,6 +112,8 @@ subprojects {
                 file.addModLoader('Fabric')
                 file.addRequirement('create-fabric', 'fabric-api')
             }
+
+            doLast { uploadArtifacts.each { if (it.curseFileId) logger.lifecycle("CurseForge file ID: ${it.curseFileId}") } }
         }
     }
 }

@@ -124,6 +124,14 @@ public class MechanicalBubblerBlockEntity extends KineticBlockEntity implements 
 			.getAmount() >= amount;
 	}
 
+	/** What a comparator reads: 0 without enough soap for another bubble, and from 1 to 15 as the tank gets fuller. */
+	int getComparatorSignal() {
+		int soap = tank.getPrimaryHandler()
+			.getFluid()
+			.getAmount();
+		return soap < SOAP_PER_ITEM_BUBBLE ? 0 : 1 + 14 * soap / TANK_CAPACITY;
+	}
+
 	private void useSoap(int amount) {
 		TankSegment segment = tank.getPrimaryHandler();
 		int left = segment.getFluid()

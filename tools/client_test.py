@@ -55,8 +55,6 @@ def run_folder(target, side):
     """The folder that the build file gives to runServer or runClient."""
     if target.folder == "26.x":
         return ROOT / "26.x" / "run" / target.client[1].removeprefix("-Pmc=") / side
-    if target.name == "neoforge-1.21.1":
-        return ROOT / "1.21.1" / ("run/server" if side == "server" else "run")
     return ROOT / target.folder / target.client[0].split(":")[1] / "run" / side
 
 
@@ -358,6 +356,11 @@ def pool(play):
 def goggles_and_tooltips(play):
     server, game = play.server, play.game
     pos = (70, G, 8)
+    server.run(f"setblock {at(pos)} {BUBBLER}[axis=x]")
+    play.hold(None)
+    server.run(f"item replace entity {play.player} armor.head with create:goggles")
+    play.stand((70.5, G, 5.5), (70.5, G + .6, 8))
+    game.picture("goggles-empty")
     play.bubbler(pos, 1)
     play.motor(pos, 64)
     server.run(f"item replace entity {play.player} armor.head with create:goggles")

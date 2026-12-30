@@ -24,6 +24,10 @@ on:
         description: 'NeoForge 1.21.1'
         type: boolean
         default: true
+      fabric-1_21_1:
+        description: 'Fabric 1.21.1'
+        type: boolean
+        default: true
       forge-1_20_1:
         description: 'Forge and NeoForge 1.20.1 (one file)'
         type: boolean
@@ -78,7 +82,8 @@ jobs:
             {id: "fabric-26_3",     name: "Fabric 26.3",     folder: "26.x",   java: "25", tests: "runGameTestServer -Pmc=26.3", publish: "curseforge -Pmc=26.3"},
             {id: "fabric-26_2",     name: "Fabric 26.2",     folder: "26.x",   java: "25", tests: "runGameTestServer -Pmc=26.2", publish: "curseforge -Pmc=26.2"},
             {id: "fabric-26_1",     name: "Fabric 26.1.2",   folder: "26.x",   java: "25", tests: "runGameTestServer -Pmc=26.1", publish: "curseforge -Pmc=26.1"},
-            {id: "neoforge-1_21_1", name: "NeoForge 1.21.1", folder: "1.21.1", java: "21", tests: "runGameTestServer", publish: "curseforge"},
+            {id: "neoforge-1_21_1", name: "NeoForge 1.21.1", folder: "1.21.1", java: "21", tests: ":neoforge:runGameTestServer", publish: ":neoforge:curseforge"},
+            {id: "fabric-1_21_1",   name: "Fabric 1.21.1",   folder: "1.21.1", java: "21", tests: ":fabric:runGameTestServer", publish: ":fabric:curseforge"},
             {id: "forge-1_20_1",    name: "Forge and NeoForge 1.20.1", folder: "1.20.1", java: "21", tests: ":forge:runGameTestServer", publish: ":forge:curseforge"},
             {id: "fabric-1_20_1",   name: "Fabric 1.20.1",   folder: "1.20.1", java: "21", tests: ":fabric:runGameTestServer", publish: ":fabric:curseforge"}
           ] | map(select(.id as $id | $inputs[$id] | tostring == "true"))')

@@ -40,8 +40,12 @@ TARGETS = [
     fabric_26("26.3", "26.3"),
     fabric_26("26.2", "26.2"),
     fabric_26("26.1.2", "26.1"),
-    Target("neoforge-1.21.1", "1.21.1", "1.21.1", "neoforge", 21, ["build"],
-           "build/libs/create-bubbleworks-neoforge-1.21.1", ["runClient"], ["runServer"], "create"),
+    Target("neoforge-1.21.1", "1.21.1", "1.21.1", "neoforge", 21, [":neoforge:build"],
+           "neoforge/build/libs/create-bubbleworks-neoforge-1.21.1", [":neoforge:runClient"], [":neoforge:runServer"],
+           "create"),
+    Target("fabric-1.21.1", "1.21.1", "1.21.1", "fabric", 21, [":fabric:build"],
+           "fabric/build/libs/create-bubbleworks-fabric-1.21.1", [":fabric:runClient"], [":fabric:runServer"],
+           "create-refabricated", api=True, since="1.3.0"),
     Target("forge-1.20.1", "1.20.1", "1.20.1", "forge", 17, [":forge:build"],
            "forge/build/libs/create-bubbleworks-forge-1.20.1", [":forge:runClient"], [":forge:runServer"], "create"),
     # The same jar as the one above
@@ -115,6 +119,16 @@ def modrinth(project, target):
         yield download(file["url"], WORK / "downloads" / f"{target.mc}-{file['filename']}")
 
 
+def refabricated(target):
+    """Create Refabricated is only on GitHub, with a tag for every release."""
+    address = "https://github.com/The-Refabricators/Create"
+    tags = subprocess.run(["git", "ls-remote", "--tags", address], capture_output=True, text=True, check=True).stdout
+    versions = set(re.findall(rf"refs/tags/v{re.escape(target.mc)}-([\d.]+)", tags))
+    for version in sorted(versions, key=version_key, reverse=True):
+        name = f"create-fabric-{target.mc}-{version}+mc{target.mc}.jar"
+        yield download(f"{address}/releases/download/v{target.mc}-{version}/{name}", WORK / "downloads" / name)
+
+
 def metadata(jar):
     """The mod ID, the version, and which versions of Create a jar accepts."""
     with zipfile.ZipFile(jar) as archive:
@@ -147,7 +161,7 @@ def accepts(wanted, version):
 def newest_create(target, jar):
     """The newest version of Create (or its port) that the jar accepts, because that's what players have."""
     wanted = metadata(jar)[2]
-    for candidate in modrinth(target.create, target):
+    for candidate in refabricated(target) if target.create == "create-refabricated" else modrinth(target.create, target):
         version = metadata(candidate)[1]
         if accepts(wanted, version):
             return candidate, version
@@ -216,11 +230,14 @@ class Failure(Exception):
 class Server:
     """Runs a server, and types commands into its console."""
 
+    running = []
+
     def __init__(self, command, folder, env, log):
         self.lines, self.marks, self.log = [], 0, log
         log.parent.mkdir(parents=True, exist_ok=True)
         self.process = subprocess.Popen(command, cwd=folder, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                         stderr=subprocess.STDOUT, text=True, errors="replace", bufsize=1)
+        Server.running.append(self)
         threading.Thread(target=self._read, daemon=True).start()
 
     def _read(self):
@@ -334,6 +351,12 @@ class Server:
             elif re.match(r"\s+at .*dev\.bubbleworks", line):
                 found.append(self.lines[max(0, index - 1)].strip() + " <- " + line.strip())
         return found
+
+
+def kill_all():
+    """For a test that is stopped halfway."""
+    for server in Server.running:
+        server.kill()
 
 
 def at(pos):

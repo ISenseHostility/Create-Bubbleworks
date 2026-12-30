@@ -20,7 +20,8 @@ jobs:
           - { name: Fabric 26.3, folder: 26.x, java: 25, build: 'build -Pmc=26.3', tests: 'runGameTestServer -Pmc=26.3', jars: 'build/libs/*.jar' }
           - { name: Fabric 26.2, folder: 26.x, java: 25, build: 'build -Pmc=26.2', tests: 'runGameTestServer -Pmc=26.2', jars: 'build/libs/*.jar' }
           - { name: Fabric 26.1.2, folder: 26.x, java: 25, build: 'build -Pmc=26.1', tests: 'runGameTestServer -Pmc=26.1', jars: 'build/libs/*.jar' }
-          - { name: NeoForge 1.21.1, folder: 1.21.1, java: 21, build: build, tests: runGameTestServer, jars: 'build/libs/*.jar' }
+          - { name: NeoForge 1.21.1, folder: 1.21.1, java: 21, build: ':neoforge:build', tests: ':neoforge:runGameTestServer', jars: 'neoforge/build/libs/*.jar' }
+          - { name: Fabric 1.21.1, folder: 1.21.1, java: 21, build: ':fabric:build', tests: ':fabric:runGameTestServer', jars: 'fabric/build/libs/*.jar' }
           - { name: Forge 1.20.1, folder: 1.20.1, java: 21, build: ':forge:build', tests: ':forge:runGameTestServer', jars: 'forge/build/libs/*.jar' }
           # The same jar as the one above, this time on NeoForge
           - { name: NeoForge 1.20.1, folder: 1.20.1, java: 21, build: ':forge:build -Pneoforge', tests: ':forge:runGameTestServer -Pneoforge' }

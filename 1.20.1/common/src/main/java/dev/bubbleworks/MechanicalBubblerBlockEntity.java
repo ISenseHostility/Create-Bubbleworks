@@ -111,6 +111,12 @@ public abstract class MechanicalBubblerBlockEntity extends KineticBlockEntity im
 		return Platform.INSTANCE.getSoap(tank) >= amount;
 	}
 
+	/** What a comparator reads: 0 without enough soap for another bubble, and from 1 to 15 as the tank gets fuller. */
+	int getComparatorSignal() {
+		int soap = Platform.INSTANCE.getSoap(tank);
+		return soap < SOAP_PER_ITEM_BUBBLE ? 0 : 1 + 14 * soap / TANK_CAPACITY;
+	}
+
 	private void useSoap(int amount) {
 		Platform.INSTANCE.addSoap(tank, -amount);
 	}
