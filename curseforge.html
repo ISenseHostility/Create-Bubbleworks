@@ -27,9 +27,9 @@
 <li><strong>🐑 Mobs can fly:</strong> a sheep, pig, chicken or any other mob of up to 1.5 blocks that stands on the Bubbler is wrapped up as well. It lands unharmed when its bubble pops, as long as it doesn't fall far.</li>
 <li><strong>🌬️ Steer with air:</strong> Encased Fans push bubbles along, just like they push you.</li>
 <li><strong>🪟 Glass is safe:</strong> bubbles slide along glass, so you can build roofs, tubes and shafts for them. Any other block pops them, and what's inside drops.</li>
-<li><strong>🧼 Real soap:</strong> a new fluid from slime, bone meal and water. Pump it, bucket it, or fill a pool with it.</li>
+<li><strong>🧼 Real soap:</strong> a new fluid from slime, bone meal and water. Pump it, bucket it, or fill a pool with it. A fan that blows through it washes items, just like with water.</li>
 <li><strong>⚙️ Runs on rotation:</strong> the faster the shaft turns, the more bubbles you get.</li>
-<li><strong>🥽 At home in Create:</strong> a Ponder scene, goggle readouts, stress and Create's own item tooltips.</li>
+<li><strong>🥽 At home in Create:</strong> a Ponder scene, goggle readouts, stress and Create's own item tooltips. A comparator shows how much Soap is left.</li>
 </ul>
 
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/ISenseHostility/Create-Bubbleworks/main/branding/headers/how-it-works.gif" alt="How it works" width="800" /></p>
@@ -80,10 +80,13 @@
 <tbody>
 <tr><td>26.1.2, 26.2, 26.3</td><td><a href="https://fabricmc.net/use/">Fabric</a></td><td><a href="https://www.curseforge.com/minecraft/mc-mods/create-fly">Create Fly</a>, <a href="https://www.curseforge.com/minecraft/mc-mods/fabric-api">Fabric API</a></td></tr>
 <tr><td>1.21.1</td><td><a href="https://neoforged.net/">NeoForge</a></td><td><a href="https://www.curseforge.com/minecraft/mc-mods/create">Create</a> 6.0.10 or newer</td></tr>
+<tr><td>1.21.1</td><td><a href="https://fabricmc.net/use/">Fabric</a></td><td><a href="https://github.com/The-Refabricators/Create/releases">Create Refabricated</a> 6.0.0.0 or newer, <a href="https://www.curseforge.com/minecraft/mc-mods/fabric-api">Fabric API</a></td></tr>
 <tr><td>1.20.1</td><td><a href="https://files.minecraftforge.net/">Forge</a> or <a href="https://neoforged.net/">NeoForge</a></td><td><a href="https://www.curseforge.com/minecraft/mc-mods/create">Create</a> 6.0.8 or newer</td></tr>
 <tr><td>1.20.1</td><td><a href="https://fabricmc.net/use/">Fabric</a></td><td><a href="https://www.curseforge.com/minecraft/mc-mods/create-fabric">Create Fabric</a> 6.0.8.1 or newer, <a href="https://www.curseforge.com/minecraft/mc-mods/fabric-api">Fabric API</a></td></tr>
 </tbody>
 </table>
+
+<p>Create Refabricated isn't on CurseForge, so the CurseForge app can't install it for you: download <code>create-fabric-1.21.1-….jar</code> from <a href="https://github.com/The-Refabricators/Create/releases">its page on GitHub</a> and put it in your <code>mods</code> folder yourself. "Create Refab" on CurseForge is a different mod.</p>
 
 <p>In multiplayer, both the server and the players need it, just like Create.</p>
 
@@ -99,12 +102,12 @@
 <tr><td>26.3</td><td>✅</td><td></td><td></td><td>Latest, LTS</td></tr>
 <tr><td>26.2</td><td>✅</td><td></td><td></td><td>LTS</td></tr>
 <tr><td>26.1.2</td><td>✅</td><td></td><td></td><td>LTS</td></tr>
-<tr><td>1.21.1</td><td></td><td></td><td>✅</td><td>LTS</td></tr>
+<tr><td>1.21.1</td><td>✅</td><td></td><td>✅</td><td>LTS</td></tr>
 <tr><td>1.20.1</td><td>✅</td><td>✅</td><td>✅</td><td>LTS</td></tr>
 </tbody>
 </table>
 
-<p>The gaps are versions that Create isn't out for. There is no official Create for Minecraft 26.x yet, so those files are for <a href="https://www.curseforge.com/minecraft/mc-mods/create-fly">Create Fly</a>, an unofficial port of Create to Fabric by ZurrTum.</p>
+<p>There is no official Create for Minecraft 26.x yet, nor for Fabric 1.21.1, so those files are for unofficial ports: <a href="https://www.curseforge.com/minecraft/mc-mods/create-fly">Create Fly</a> by ZurrTum on 26.x, and <a href="https://github.com/The-Refabricators/Create/releases">Create Refabricated</a> by The Refabricators on 1.21.1. They can have bugs of their own, so please don't report those to the Create team. Create stopped at 1.20.1 on Forge. For NeoForge 26.x there is an unofficial port as well, <a href="https://www.curseforge.com/minecraft/mc-mods/create-adapted">Create: Adapted</a>, but Bubbleworks doesn't support it yet.</p>
 
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/ISenseHostility/Create-Bubbleworks/main/branding/headers/compatibility.gif" alt="Compatibility" width="800" /></p>
 
@@ -134,6 +137,8 @@
 <p><strong>Can I pop a bubble myself?</strong><br />Yes, hit it. Of course you can.</p>
 
 <p><strong>How much stress does it use?</strong><br />2 SU for every RPM, so 128 SU at 64 RPM.</p>
+
+<p><strong>Can redstone tell when the Soap runs out?</strong><br />Yes, with a comparator next to the Bubbler. It gives 15 for a full tank, and 0 when there is less than 50 mB left, which is too little for a bubble of items.</p>
 
 <p><strong>Can a dispenser use Soap Buckets?</strong><br />Yes. It pours the Soap out in front of it.</p>
 

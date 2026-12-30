@@ -37,9 +37,9 @@
 - **🐑 Mobs can fly:** a sheep, pig, chicken or any other mob of up to 1.5 blocks that stands on the Bubbler is wrapped up as well. It lands unharmed when its bubble pops, as long as it doesn't fall far.
 - **🌬️ Steer with air:** Encased Fans push bubbles along, just like they push you.
 - **🪟 Glass is safe:** bubbles slide along glass, so you can build roofs, tubes and shafts for them. Any other block pops them, and what's inside drops.
-- **🧼 Real soap:** a new fluid from slime, bone meal and water. Pump it, bucket it, or fill a pool with it.
+- **🧼 Real soap:** a new fluid from slime, bone meal and water. Pump it, bucket it, or fill a pool with it. A fan that blows through it washes items, just like with water.
 - **⚙️ Runs on rotation:** the faster the shaft turns, the more bubbles you get.
-- **🥽 At home in Create:** a Ponder scene, goggle readouts, stress and Create's own item tooltips.
+- **🥽 At home in Create:** a Ponder scene, goggle readouts, stress and Create's own item tooltips. A comparator shows how much Soap is left.
 
 <a name="how-it-works"></a>
 <img src="branding/headers/how-it-works.gif" alt="How it works" width="100%">
@@ -85,8 +85,11 @@ Download the file for your Minecraft version and loader from [CurseForge](https:
 | --- | --- | --- |
 | 26.1.2, 26.2, 26.3 | [Fabric](https://fabricmc.net/use/) | [Create Fly](https://www.curseforge.com/minecraft/mc-mods/create-fly), [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) |
 | 1.21.1 | [NeoForge](https://neoforged.net/) | [Create](https://www.curseforge.com/minecraft/mc-mods/create) 6.0.10 or newer |
+| 1.21.1 | [Fabric](https://fabricmc.net/use/) | [Create Refabricated](https://github.com/The-Refabricators/Create/releases) 6.0.0.0 or newer, [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) |
 | 1.20.1 | [Forge](https://files.minecraftforge.net/) or [NeoForge](https://neoforged.net/) | [Create](https://www.curseforge.com/minecraft/mc-mods/create) 6.0.8 or newer |
 | 1.20.1 | [Fabric](https://fabricmc.net/use/) | [Create Fabric](https://www.curseforge.com/minecraft/mc-mods/create-fabric) 6.0.8.1 or newer, [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) |
+
+Create Refabricated isn't on CurseForge, so launchers can't install it for you: download `create-fabric-1.21.1-….jar` from [its page on GitHub](https://github.com/The-Refabricators/Create/releases) and put it in your `mods` folder yourself. "Create Refab" on CurseForge is a different mod.
 
 In multiplayer, both the server and the players need it, just like Create.
 
@@ -100,10 +103,10 @@ Every version below is a long-term support (**LTS**) version: they all get new f
 | 26.3 | [`26.x`](26.x) | ✅ |  |  | Latest, LTS |
 | 26.2 | [`26.x`](26.x) | ✅ |  |  | LTS |
 | 26.1.2 | [`26.x`](26.x) | ✅ |  |  | LTS |
-| 1.21.1 | [`1.21.1`](1.21.1) |  |  | ✅ | LTS |
+| 1.21.1 | [`1.21.1`](1.21.1) | ✅ |  | ✅ | LTS |
 | 1.20.1 | [`1.20.1`](1.20.1) | ✅ | ✅ | ✅ | LTS |
 
-The gaps are versions that Create isn't out for. There is no official Create for Minecraft 26.x yet, so those files are for [Create Fly](https://www.curseforge.com/minecraft/mc-mods/create-fly), an unofficial port of Create to Fabric by ZurrTum.
+There is no official Create for Minecraft 26.x yet, nor for Fabric 1.21.1, so those files are for unofficial ports: [Create Fly](https://www.curseforge.com/minecraft/mc-mods/create-fly) by ZurrTum on 26.x, and [Create Refabricated](https://github.com/The-Refabricators/Create/releases) by The Refabricators on 1.21.1. They can have bugs of their own, so please don't report those to the Create team. Create stopped at 1.20.1 on Forge. For NeoForge 26.x there is an unofficial port as well, [Create: Adapted](https://www.curseforge.com/minecraft/mc-mods/create-adapted), but Bubbleworks doesn't support it yet.
 
 <a name="compatibility"></a>
 <img src="branding/headers/compatibility.gif" alt="Compatibility" width="100%">
@@ -137,6 +140,9 @@ Yes, hit it. Of course you can.
 **How much stress does it use?**<br>
 2 SU for every RPM, so 128 SU at 64 RPM.
 
+**Can redstone tell when the Soap runs out?**<br>
+Yes, with a comparator next to the Bubbler. It gives 15 for a full tank, and 0 when there is less than 50 mB left, which is too little for a bubble of items.
+
 **Can a dispenser use Soap Buckets?**<br>
 Yes. It pours the Soap out in front of it.
 
@@ -148,10 +154,10 @@ Each generation of Minecraft has a folder with its own Gradle build. Textures, m
 | Folder | Java | Build | Jars end up in |
 | --- | --- | --- | --- |
 | [`26.x`](26.x) | 25 | `./gradlew build -Pmc=26.3` (or `26.2`, `26.1`) | `26.x/build/libs` |
-| [`1.21.1`](1.21.1) | 21 | `./gradlew build` | `1.21.1/build/libs` |
+| [`1.21.1`](1.21.1) | 21 | `./gradlew build` | `1.21.1/neoforge/build/libs`, `1.21.1/fabric/build/libs` |
 | [`1.20.1`](1.20.1) | 21 and 17 | `./gradlew build` | `1.20.1/forge/build/libs`, `1.20.1/fabric/build/libs` |
 
-These work in every folder. For 1.20.1, put `:forge:` or `:fabric:` in front, and for 26.x, add `-Pmc=…`:
+These work in every folder. Put `:fabric:`, `:forge:` (1.20.1) or `:neoforge:` (1.21.1) in front, and for 26.x, add `-Pmc=…` instead:
 
 | Command | What it does |
 | --- | --- |
@@ -159,7 +165,14 @@ These work in every folder. For 1.20.1, put `:forge:` or `:fabric:` in front, an
 | `./gradlew runGameTestServer` | Runs the in-game tests |
 | `./gradlew curseforge` | Uploads the jar, see [Publishing](#publishing) |
 
-In `26.x`, each Minecraft version has a file in [`versions/`](26.x/versions), and the code that differs between them is in the `src/before_…` and `src/from_…` folders. In `1.20.1`, almost everything is in [`common/`](1.20.1/common). The Forge jar runs on NeoForge 1.20.1 too: add `-Pneoforge` to test it there.
+In `26.x`, each Minecraft version has a file in [`versions/`](26.x/versions), and the code that differs between them is in the `src/before_…` and `src/from_…` folders. In `1.21.1` and `1.20.1`, almost everything is in `common/`, and each loader has a small folder of its own. The Forge jar runs on NeoForge 1.20.1 too: add `-Pneoforge` to test it there.
+
+**Tests with the finished jars:** [`tools/`](tools) has two scripts, for Linux. They download Minecraft servers, so they ask you to accept its [EULA](https://aka.ms/MinecraftEULA) with `--accept-eula`. Add `--only fabric-26.3` to try a single file.
+
+| Command | What it does |
+| --- | --- |
+| `python3 tools/test_jars.py` | Puts the jars on real servers with the newest Create, runs a bubble line, and opens a world of the last release |
+| `python3 tools/client_test.py` | Plays the game with mouse and keyboard, on a screen that isn't there, and takes screenshots |
 
 **Branding:** the images are drawn in code as well. See [`branding/`](branding).
 
@@ -178,6 +191,8 @@ For a new release:
 1. Raise `mod_version` in [`mod.properties`](mod.properties), and describe the changes in [`CHANGELOG.md`](CHANGELOG.md).
 2. Go to *Actions → publish-curseforge → Run workflow*, and tick the versions to publish.
 3. Tick *Dry run* the first time. It checks everything, but uploads nothing.
+
+What was uploaded is written down in [`releases.json`](releases.json).
 
 The text for the CurseForge page is in [`curseforge.html`](curseforge.html). Paste it into the source view of the description editor.
 
