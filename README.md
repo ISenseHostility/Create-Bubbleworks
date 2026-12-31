@@ -39,7 +39,7 @@
 - **🪟 Glass is safe:** bubbles slide along glass, so you can build roofs, tubes and shafts for them. Any other block pops them, and what's inside drops.
 - **🧼 Real soap:** a new fluid from slime, bone meal and water. Pump it, bucket it, or fill a pool with it. A fan that blows through it washes items, just like with water.
 - **⚙️ Runs on rotation:** the faster the shaft turns, the more bubbles you get.
-- **🥽 At home in Create:** a Ponder scene, goggle readouts, stress and Create's own item tooltips. A comparator shows how much Soap is left.
+- **🥽 At home in Create:** a Ponder scene, goggle readouts, stress and Create's own item tooltips. Goggles also show what the next bubble is for, and what it's still waiting for. A comparator shows how much Soap is left.
 
 <a name="how-it-works"></a>
 <img src="branding/headers/how-it-works.gif" alt="How it works" width="100%">
@@ -84,12 +84,21 @@ Download the file for your Minecraft version and loader from [CurseForge](https:
 | Minecraft | Loader | Also needs |
 | --- | --- | --- |
 | 26.1.2, 26.2, 26.3 | [Fabric](https://fabricmc.net/use/) | [Create Fly](https://www.curseforge.com/minecraft/mc-mods/create-fly), [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) |
+| 26.1.2, 26.2, 26.3 | [NeoForge](https://neoforged.net/) | [Create: Adapted](https://www.curseforge.com/minecraft/mc-mods/create-adapted) 1.31 or newer, with [Create 6.0.10 for 1.21.1](https://www.curseforge.com/minecraft/mc-mods/create/files/all?version=1.21.1) for its textures, see below |
 | 1.21.1 | [NeoForge](https://neoforged.net/) | [Create](https://www.curseforge.com/minecraft/mc-mods/create) 6.0.10 or newer |
 | 1.21.1 | [Fabric](https://fabricmc.net/use/) | [Create Refabricated](https://github.com/The-Refabricators/Create/releases) 6.0.0.0 or newer, [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) |
 | 1.20.1 | [Forge](https://files.minecraftforge.net/) or [NeoForge](https://neoforged.net/) | [Create](https://www.curseforge.com/minecraft/mc-mods/create) 6.0.8 or newer |
 | 1.20.1 | [Fabric](https://fabricmc.net/use/) | [Create Fabric](https://www.curseforge.com/minecraft/mc-mods/create-fabric) 6.0.8.1 or newer, [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) |
 
 Create Refabricated isn't on CurseForge, so launchers can't install it for you: download `create-fabric-1.21.1-….jar` from [its page on GitHub](https://github.com/The-Refabricators/Create/releases) and put it in your `mods` folder yourself. "Create Refab" on CurseForge is a different mod.
+
+Create: Adapted comes without Create's textures and sounds, so on NeoForge 26.x you have to add those once:
+
+1. Put Create: Adapted and Bubbleworks in your `mods` folder, and start the game. That makes the folder `config/create-adapted/external-assets`.
+2. Download [`create-1.21.1-6.0.10.jar`](https://www.curseforge.com/minecraft/mc-mods/create/files/all?version=1.21.1), and put it in that folder. **Not** in `mods`, even though it's a mod.
+3. Start the game again.
+
+A server doesn't need that second jar.
 
 In multiplayer, both the server and the players need it, just like Create.
 
@@ -100,13 +109,13 @@ Every version below is a long-term support (**LTS**) version: they all get new f
 
 | Minecraft | Folder | Fabric | Forge | NeoForge | Support |
 | --- | --- | :---: | :---: | :---: | --- |
-| 26.3 | [`26.x`](26.x) | ✅ |  |  | Latest, LTS |
-| 26.2 | [`26.x`](26.x) | ✅ |  |  | LTS |
-| 26.1.2 | [`26.x`](26.x) | ✅ |  |  | LTS |
+| 26.3 | [`26.x`](26.x) | ✅ |  | ✅ | Latest, LTS |
+| 26.2 | [`26.x`](26.x) | ✅ |  | ✅ | LTS |
+| 26.1.2 | [`26.x`](26.x) | ✅ |  | ✅ | LTS |
 | 1.21.1 | [`1.21.1`](1.21.1) | ✅ |  | ✅ | LTS |
 | 1.20.1 | [`1.20.1`](1.20.1) | ✅ | ✅ | ✅ | LTS |
 
-There is no official Create for Minecraft 26.x yet, nor for Fabric 1.21.1, so those files are for unofficial ports: [Create Fly](https://www.curseforge.com/minecraft/mc-mods/create-fly) by ZurrTum on 26.x, and [Create Refabricated](https://github.com/The-Refabricators/Create/releases) by The Refabricators on 1.21.1. They can have bugs of their own, so please don't report those to the Create team. Create stopped at 1.20.1 on Forge. For NeoForge 26.x there is an unofficial port as well, [Create: Adapted](https://www.curseforge.com/minecraft/mc-mods/create-adapted), but Bubbleworks doesn't support it yet.
+There is no official Create for Minecraft 26.x yet, nor for Fabric 1.21.1, so those files are for unofficial ports: [Create Fly](https://www.curseforge.com/minecraft/mc-mods/create-fly) by ZurrTum on Fabric 26.x, [Create: Adapted](https://www.curseforge.com/minecraft/mc-mods/create-adapted) by AlexSensey on NeoForge 26.x, and [Create Refabricated](https://github.com/The-Refabricators/Create/releases) by The Refabricators on Fabric 1.21.1. They can have bugs of their own, so please don't report those to the Create team. Create: Adapted calls itself early and experimental, so make a backup of your world before you add it. Create stopped at 1.20.1 on Forge.
 
 <a name="compatibility"></a>
 <img src="branding/headers/compatibility.gif" alt="Compatibility" width="100%">
@@ -123,7 +132,7 @@ Modpacks and other mods can change what bubbles do with these tags:
 <img src="branding/headers/faq.gif" alt="FAQ" width="100%">
 
 **My Bubbler spins, but there are no bubbles.**<br>
-Look at it with goggles on. It needs at least 50 mB of Soap for items and 200 mB for a mob. The space above it also has to be free of blocks.
+Look at it with goggles on: below *Next Bubble*, they show the stack or the mob that waits, and what's missing. It needs at least 50 mB of Soap for items and 200 mB for a mob, and the space above it has to be free of blocks. If there is no *Next Bubble*, it has nothing to wrap.
 
 **My bubbles pop right away.**<br>
 Something touches them. An item bubble is ¾ of a block wide, so it fits through a shaft of one block, but the walls have to be glass. Bubbles don't mind each other.
@@ -153,11 +162,11 @@ Each generation of Minecraft has a folder with its own Gradle build. Textures, m
 
 | Folder | Java | Build | Jars end up in |
 | --- | --- | --- | --- |
-| [`26.x`](26.x) | 25 | `./gradlew build -Pmc=26.3` (or `26.2`, `26.1`) | `26.x/build/libs` |
+| [`26.x`](26.x) | 25 | `./gradlew build -Pmc=26.3` (or `26.2`, `26.1`) | `26.x/fabric/build/libs`, `26.x/neoforge/build/libs` |
 | [`1.21.1`](1.21.1) | 21 | `./gradlew build` | `1.21.1/neoforge/build/libs`, `1.21.1/fabric/build/libs` |
 | [`1.20.1`](1.20.1) | 21 and 17 | `./gradlew build` | `1.20.1/forge/build/libs`, `1.20.1/fabric/build/libs` |
 
-These work in every folder. Put `:fabric:`, `:forge:` (1.20.1) or `:neoforge:` (1.21.1) in front, and for 26.x, add `-Pmc=…` instead:
+These work in every folder. Put `:fabric:`, `:neoforge:` (26.x and 1.21.1) or `:forge:` (1.20.1) in front, and for 26.x, add `-Pmc=…` as well:
 
 | Command | What it does |
 | --- | --- |
@@ -165,7 +174,7 @@ These work in every folder. Put `:fabric:`, `:forge:` (1.20.1) or `:neoforge:` (
 | `./gradlew runGameTestServer` | Runs the in-game tests |
 | `./gradlew curseforge` | Uploads the jar, see [Publishing](#publishing) |
 
-In `26.x`, each Minecraft version has a file in [`versions/`](26.x/versions), and the code that differs between them is in the `src/before_…` and `src/from_…` folders. In `1.21.1` and `1.20.1`, almost everything is in `common/`, and each loader has a small folder of its own. The Forge jar runs on NeoForge 1.20.1 too: add `-Pneoforge` to test it there.
+Almost everything is in `common/`, and each loader has a small folder of its own. In `26.x`, each Minecraft version also has a file in [`versions/`](26.x/versions), and the code that differs between them is in the `src/before_…` and `src/from_…` folders. Create Fly has its classes in other packages than Create, so there, the build for Fabric changes the imports of `common/` with the list in [`create-fly-names.properties`](26.x/fabric/create-fly-names.properties). The Forge jar runs on NeoForge 1.20.1 too: add `-Pneoforge` to test it there.
 
 **Tests with the finished jars:** [`tools/`](tools) has two scripts, for Linux. They download Minecraft servers, so they ask you to accept its [EULA](https://aka.ms/MinecraftEULA) with `--accept-eula`. Add `--only fabric-26.3` to try a single file.
 

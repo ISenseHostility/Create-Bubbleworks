@@ -1,7 +1,6 @@
-## 1.3.0
+## 1.4.0
 
-- **Now for Fabric 1.21.1 too.** It needs [Create Refabricated](https://github.com/The-Refabricators/Create/releases), an unofficial port of Create that is only on GitHub, and Fabric API.
-- **Redstone can see the Soap.** A comparator next to a Mechanical Bubbler shows how full its tank is: 15 for a full tank, and 0 when there isn't enough Soap left for a bubble of items. Use it to ring a bell, or to start a pump.
-- **Soap washes.** An Encased Fan that blows through Soap now washes items, just like one that blows through water.
+- **Now for NeoForge 26.1.2, 26.2 and 26.3 too.** It needs [Create: Adapted](https://www.curseforge.com/minecraft/mc-mods/create-adapted) 1.31 or newer, an unofficial and experimental port of Create. That one doesn't come with Create's textures and sounds, so you also have to put the official `create-1.21.1-6.0.10.jar` in `config/create-adapted/external-assets`, and not in `mods`.
+- **Goggles tell what a Bubbler is waiting for.** Look at one with Engineer's Goggles on, and they show the stack or the mob that is next, and what's missing if no bubble comes: Rotational Force, Soap, or free space above it.
 
-Everything you built with 1.2.0 keeps working.
+Everything you built with 1.2.0 and 1.3.0 keeps working.

@@ -29,7 +29,7 @@
 <li><strong>🪟 Glass is safe:</strong> bubbles slide along glass, so you can build roofs, tubes and shafts for them. Any other block pops them, and what's inside drops.</li>
 <li><strong>🧼 Real soap:</strong> a new fluid from slime, bone meal and water. Pump it, bucket it, or fill a pool with it. A fan that blows through it washes items, just like with water.</li>
 <li><strong>⚙️ Runs on rotation:</strong> the faster the shaft turns, the more bubbles you get.</li>
-<li><strong>🥽 At home in Create:</strong> a Ponder scene, goggle readouts, stress and Create's own item tooltips. A comparator shows how much Soap is left.</li>
+<li><strong>🥽 At home in Create:</strong> a Ponder scene, goggle readouts, stress and Create's own item tooltips. Goggles also show what the next bubble is for, and what it's still waiting for. A comparator shows how much Soap is left.</li>
 </ul>
 
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/ISenseHostility/Create-Bubbleworks/main/branding/headers/how-it-works.gif" alt="How it works" width="800" /></p>
@@ -79,6 +79,7 @@
 </thead>
 <tbody>
 <tr><td>26.1.2, 26.2, 26.3</td><td><a href="https://fabricmc.net/use/">Fabric</a></td><td><a href="https://www.curseforge.com/minecraft/mc-mods/create-fly">Create Fly</a>, <a href="https://www.curseforge.com/minecraft/mc-mods/fabric-api">Fabric API</a></td></tr>
+<tr><td>26.1.2, 26.2, 26.3</td><td><a href="https://neoforged.net/">NeoForge</a></td><td><a href="https://www.curseforge.com/minecraft/mc-mods/create-adapted">Create: Adapted</a> 1.31 or newer, with <a href="https://www.curseforge.com/minecraft/mc-mods/create/files/all?version=1.21.1">Create 6.0.10 for 1.21.1</a> for its textures, see below</td></tr>
 <tr><td>1.21.1</td><td><a href="https://neoforged.net/">NeoForge</a></td><td><a href="https://www.curseforge.com/minecraft/mc-mods/create">Create</a> 6.0.10 or newer</td></tr>
 <tr><td>1.21.1</td><td><a href="https://fabricmc.net/use/">Fabric</a></td><td><a href="https://github.com/The-Refabricators/Create/releases">Create Refabricated</a> 6.0.0.0 or newer, <a href="https://www.curseforge.com/minecraft/mc-mods/fabric-api">Fabric API</a></td></tr>
 <tr><td>1.20.1</td><td><a href="https://files.minecraftforge.net/">Forge</a> or <a href="https://neoforged.net/">NeoForge</a></td><td><a href="https://www.curseforge.com/minecraft/mc-mods/create">Create</a> 6.0.8 or newer</td></tr>
@@ -87,6 +88,16 @@
 </table>
 
 <p>Create Refabricated isn't on CurseForge, so the CurseForge app can't install it for you: download <code>create-fabric-1.21.1-….jar</code> from <a href="https://github.com/The-Refabricators/Create/releases">its page on GitHub</a> and put it in your <code>mods</code> folder yourself. "Create Refab" on CurseForge is a different mod.</p>
+
+<p>Create: Adapted comes without Create's textures and sounds, so on NeoForge 26.x you have to add those once:</p>
+
+<ol>
+<li>Put Create: Adapted and Bubbleworks in your <code>mods</code> folder, and start the game. That makes the folder <code>config/create-adapted/external-assets</code>.</li>
+<li>Download <a href="https://www.curseforge.com/minecraft/mc-mods/create/files/all?version=1.21.1"><code>create-1.21.1-6.0.10.jar</code></a>, and put it in that folder. <strong>Not</strong> in <code>mods</code>, even though it's a mod.</li>
+<li>Start the game again.</li>
+</ol>
+
+<p>A server doesn't need that second jar.</p>
 
 <p>In multiplayer, both the server and the players need it, just like Create.</p>
 
@@ -99,15 +110,15 @@
 <tr><th>Minecraft</th><th>Fabric</th><th>Forge</th><th>NeoForge</th><th>Support</th></tr>
 </thead>
 <tbody>
-<tr><td>26.3</td><td>✅</td><td></td><td></td><td>Latest, LTS</td></tr>
-<tr><td>26.2</td><td>✅</td><td></td><td></td><td>LTS</td></tr>
-<tr><td>26.1.2</td><td>✅</td><td></td><td></td><td>LTS</td></tr>
+<tr><td>26.3</td><td>✅</td><td></td><td>✅</td><td>Latest, LTS</td></tr>
+<tr><td>26.2</td><td>✅</td><td></td><td>✅</td><td>LTS</td></tr>
+<tr><td>26.1.2</td><td>✅</td><td></td><td>✅</td><td>LTS</td></tr>
 <tr><td>1.21.1</td><td>✅</td><td></td><td>✅</td><td>LTS</td></tr>
 <tr><td>1.20.1</td><td>✅</td><td>✅</td><td>✅</td><td>LTS</td></tr>
 </tbody>
 </table>
 
-<p>There is no official Create for Minecraft 26.x yet, nor for Fabric 1.21.1, so those files are for unofficial ports: <a href="https://www.curseforge.com/minecraft/mc-mods/create-fly">Create Fly</a> by ZurrTum on 26.x, and <a href="https://github.com/The-Refabricators/Create/releases">Create Refabricated</a> by The Refabricators on 1.21.1. They can have bugs of their own, so please don't report those to the Create team. Create stopped at 1.20.1 on Forge. For NeoForge 26.x there is an unofficial port as well, <a href="https://www.curseforge.com/minecraft/mc-mods/create-adapted">Create: Adapted</a>, but Bubbleworks doesn't support it yet.</p>
+<p>There is no official Create for Minecraft 26.x yet, nor for Fabric 1.21.1, so those files are for unofficial ports: <a href="https://www.curseforge.com/minecraft/mc-mods/create-fly">Create Fly</a> by ZurrTum on Fabric 26.x, <a href="https://www.curseforge.com/minecraft/mc-mods/create-adapted">Create: Adapted</a> by AlexSensey on NeoForge 26.x, and <a href="https://github.com/The-Refabricators/Create/releases">Create Refabricated</a> by The Refabricators on Fabric 1.21.1. They can have bugs of their own, so please don't report those to the Create team. Create: Adapted calls itself early and experimental, so make a backup of your world before you add it. Create stopped at 1.20.1 on Forge.</p>
 
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/ISenseHostility/Create-Bubbleworks/main/branding/headers/compatibility.gif" alt="Compatibility" width="800" /></p>
 
@@ -126,7 +137,7 @@
 
 <p style="text-align: center;"><img src="https://raw.githubusercontent.com/ISenseHostility/Create-Bubbleworks/main/branding/headers/faq.gif" alt="FAQ" width="800" /></p>
 
-<p><strong>My Bubbler spins, but there are no bubbles.</strong><br />Look at it with goggles on. It needs at least 50 mB of Soap for items and 200 mB for a mob. The space above it also has to be free of blocks.</p>
+<p><strong>My Bubbler spins, but there are no bubbles.</strong><br />Look at it with goggles on: below <em>Next Bubble</em>, they show the stack or the mob that waits, and what's missing. It needs at least 50 mB of Soap for items and 200 mB for a mob, and the space above it has to be free of blocks. If there is no <em>Next Bubble</em>, it has nothing to wrap.</p>
 
 <p><strong>My bubbles pop right away.</strong><br />Something touches them. An item bubble is ¾ of a block wide, so it fits through a shaft of one block, but the walls have to be glass. Bubbles don't mind each other.</p>
 
