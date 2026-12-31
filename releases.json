@@ -17,5 +17,9 @@
       "forge-1.20.1": 10730625,
       "fabric-1.20.1": 10730595
     }
+  },
+  "1.4.0": {
+    "status": "publishing",
+    "commit": "1dfa20edb7dea9cff78d792d8e2b6903b1f15e65"
   }
 }
