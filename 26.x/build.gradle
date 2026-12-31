@@ -1,26 +1,15 @@
 import net.darkhax.curseforgegradle.TaskPublishCurseForge
 
 plugins {
-    id 'java-library'
     // https://fabricmc.net/develop/ (Minecraft 26+ is not obfuscated, so this is the non-remapping Loom)
-    id 'net.fabricmc.fabric-loom' version '1.20.2'
-    id 'net.darkhax.curseforgegradle' version '1.1.26'
+    id 'net.fabricmc.fabric-loom' version '1.20.2' apply false
+    id 'net.neoforged.moddev' version '2.0.152' apply false
+    id 'net.darkhax.curseforgegradle' version '1.1.26' apply false
 }
 
-version = mod_version
-group = mod_group
-
-base {
-    archivesName = "create-bubbleworks-fabric-${minecraft_label}"
-}
-
-java {
-    toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
-}
-
-// Version specific sources. For every Minecraft version listed here where something the mod uses changed, there can be
-// src/before_<version> and src/from_<version> folders (each with java/ and resources/). The build adds exactly one of
-// the two, depending on the targeted Minecraft version.
+// Version specific sources. For every Minecraft version listed here where something the mod uses changed, common/ and
+// the folders of the loaders can have src/before_<version> and src/from_<version> folders (each with java/ and
+// resources/). The build adds exactly one of the two, depending on the targeted Minecraft version.
 def apiBoundaries = ['26.2', '26.3']
 
 def compareMinecraftVersions = { String a, String b ->
@@ -35,132 +24,128 @@ def compareMinecraftVersions = { String a, String b ->
     return 0
 }
 
-def versionOverlays = apiBoundaries.collect { boundary ->
-    (compareMinecraftVersions(minecraft_version, boundary) >= 0 ? "from_${boundary}" : "before_${boundary}").toString()
-}
+// Everything the two loaders have in common
+subprojects {
+    apply plugin: 'java-library'
 
-sourceSets {
-    main {
-        versionOverlays.each { overlay ->
-            java.srcDir("src/${overlay}/java")
-            resources.srcDir("src/${overlay}/resources")
-        }
-        // Textures, models and texts are the same for every version of the mod. This comes last, so that the folders
-        // above can have their own copy of a file.
-        resources.srcDir('../shared/src/main/resources')
-    }
-    // In-game tests: a small mod of their own, so they never end up in the released jar.
-    gametest {
-        compileClasspath += main.output + main.compileClasspath
-        runtimeClasspath += main.output + main.runtimeClasspath
-    }
-}
+    version = mod_version
+    group = mod_group
 
-loom {
-    mods {
-        "${mod_id}" {
-            sourceSet sourceSets.main
-        }
-        "${mod_id}_gametest" {
-            sourceSet sourceSets.gametest
-        }
+    base {
+        archivesName = "create-bubbleworks-${project.name}-${minecraft_label}"
     }
 
-    runs {
-        client {
-            client()
-            runDir("run/${mc}/client")
-        }
-        server {
-            server()
-            runDir("run/${mc}/server")
-        }
-        // Runs all of the in-game tests and exits with an error if any of them fail
-        gameTestServer {
-            server()
-            source sourceSets.gametest
-            property 'fabric-api.gametest'
-            property 'fabric-api.gametest.report-file', file("build/gametest/${mc}/report.xml").path
-            runDir("run/${mc}/gametest")
-        }
+    java {
+        toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
     }
-}
 
-repositories {
-    exclusiveContent {
-        forRepository {
-            maven {
-                name = 'Modrinth'
-                url = 'https://api.modrinth.com/maven'
+    def common = rootProject.file('common/src')
+    def folders = apiBoundaries.collect { boundary ->
+        (compareMinecraftVersions(minecraft_version, boundary) >= 0 ? "from_${boundary}" : "before_${boundary}").toString()
+    }
+
+    sourceSets {
+        main {
+            java.srcDir "$common/main/java"
+            folders.each { folder ->
+                java.srcDirs "src/$folder/java", "$common/$folder/java"
+                resources.srcDirs "src/$folder/resources", "$common/$folder/resources"
             }
+            resources.srcDir "$common/main/resources"
+            // Textures, models and texts are the same for every version of the mod. This comes last, so that the
+            // folders above can have their own copy of a file.
+            resources.srcDir rootProject.file('../shared/src/main/resources')
         }
-        filter { includeGroup('maven.modrinth') }
+        // In-game tests. Kept apart from the main sources so they never end up in the released jars.
+        gametest {
+            java.srcDir "$common/gametest/java"
+            resources.srcDir "$common/gametest/resources"
+            compileClasspath += main.output + main.compileClasspath
+            runtimeClasspath += main.output + main.runtimeClasspath
+        }
     }
-}
 
-dependencies {
-    minecraft "com.mojang:minecraft:${minecraft_version}"
-    implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
-    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
-    // The port of Create to Fabric for Minecraft 26.x: https://modrinth.com/mod/create-fly
-    implementation "maven.modrinth:create-fly:${create_fly_version}"
-}
-
-jar {
-    from('../LICENSE') {
-        rename { "${it}_${mod_id}" }
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.release = java_version as int
     }
-}
 
-tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8'
-    options.release = java_version as int
-}
-
-processResources {
-    def props = [
-        mod_id                     : mod_id,
-        mod_name                   : mod_name,
-        mod_version                : mod_version,
-        mod_license                : mod_license,
-        mod_author                 : mod_author,
-        mod_homepage               : mod_homepage,
-        mod_issues                 : mod_issues,
-        mod_sources                : mod_sources,
-        mod_description            : mod_description,
-        java_version               : java_version,
-        minecraft_version_range    : minecraft_version_range,
-        fabric_loader_version_range: fabric_loader_version_range,
-        create_version_range       : create_version_range
-    ]
-    inputs.properties props
-    // The first one wins. Minecraft 26.3 needs its own Ponder schematic, as the format has changed.
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    filesMatching('fabric.mod.json') {
-        expand props
+    tasks.named('jar') {
+        from(rootProject.file('../LICENSE')) {
+            rename { "${it}_${mod_id}" }
+        }
     }
-}
 
-// Uploads the jar to CurseForge. The token and the project ID come from the environment, see the README.
-tasks.register('curseforge', TaskPublishCurseForge) {
-    group = 'publishing'
-    description = 'Publishes the Fabric build for the chosen Minecraft version to CurseForge.'
-    dependsOn 'build'
+    // Fills in the ${...} placeholders
+    tasks.named('processResources') {
+        def props = [
+            mod_id                     : mod_id,
+            mod_name                   : mod_name,
+            mod_version                : mod_version,
+            mod_license                : mod_license,
+            mod_author                 : mod_author,
+            mod_homepage               : mod_homepage,
+            mod_issues                 : mod_issues,
+            mod_sources                : mod_sources,
+            mod_description            : mod_description,
+            java_version               : java_version,
+            minecraft_version          : minecraft_version,
+            minecraft_version_range    : minecraft_version_range,
+            fabric_loader_version_range: fabric_loader_version_range,
+            create_fly_version_range   : create_fly_version_range,
+            neo_version_range          : neo_version_range,
+            create_adapted_range       : create_adapted_range
+        ]
+        inputs.properties props
+        // The first one wins. Minecraft 26.3 needs its own Ponder schematic, as the format has changed.
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+        filesMatching(['META-INF/neoforge.mods.toml', 'fabric.mod.json']) {
+            expand props
+        }
+    }
 
-    apiToken = System.getenv('CURSEFORGE_TOKEN') ?: 'none'
-    // Checks everything, and prints what would be sent, without uploading
-    debugMode = System.getenv('CURSEFORGE_DRY_RUN') == 'true'
+    // A game that crashes before the first test can still exit without an error
+    tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+        def log = project.file("run/${mc}/gametest/logs/latest.log")
+        doFirst {
+            log.delete()
+        }
+        doLast {
+            if (!log.exists() || !(log.text =~ /All [1-9]\d* required tests passed/))
+                throw new GradleException("The game tests did not run to the end, see $log")
+        }
+    }
 
-    def file = upload(System.getenv('CURSEFORGE_PROJECT_ID') ?: 0, tasks.named('jar', Jar).flatMap { it.archiveFile })
-    file.displayName = "${mod_name} ${mod_version} (Fabric ${minecraft_label})"
-    file.releaseType = System.getenv('CURSEFORGE_RELEASE_TYPE') ?: 'release'
-    file.changelogType = 'markdown'
-    file.changelog = project.file('../CHANGELOG.md')
-    file.addGameVersion(minecraft_version)
-    file.addModLoader('Fabric')
-    file.addJavaVersion("Java ${java_version}")
-    file.addEnvironment('Client', 'Server')
-    file.addRequirement('create-fly', 'fabric-api')
+    // Uploads the jar to CurseForge. The token and the project ID come from the environment, see the README.
+    afterEvaluate {
+        def neoforge = project.name == 'neoforge'
 
-    doLast { uploadArtifacts.each { if (it.curseFileId) logger.lifecycle("CurseForge file ID: ${it.curseFileId}") } }
+        tasks.register('curseforge', TaskPublishCurseForge) {
+            group = 'publishing'
+            description = "Publishes the ${neoforge ? 'NeoForge' : 'Fabric'} build for the chosen Minecraft version to CurseForge."
+            dependsOn 'build'
+
+            apiToken = System.getenv('CURSEFORGE_TOKEN') ?: 'none'
+            // Checks everything, and prints what would be sent, without uploading
+            debugMode = System.getenv('CURSEFORGE_DRY_RUN') == 'true'
+
+            def file = upload(System.getenv('CURSEFORGE_PROJECT_ID') ?: 0, tasks.named('jar', Jar).flatMap { it.archiveFile })
+            file.displayName = "${mod_name} ${mod_version} (${neoforge ? 'NeoForge' : 'Fabric'} ${minecraft_label})"
+            file.releaseType = System.getenv('CURSEFORGE_RELEASE_TYPE') ?: 'release'
+            file.changelogType = 'markdown'
+            file.changelog = rootProject.file('../CHANGELOG.md')
+            file.addGameVersion(minecraft_version)
+            file.addJavaVersion("Java ${java_version}")
+            file.addEnvironment('Client', 'Server')
+            if (neoforge) {
+                file.addModLoader('NeoForge')
+                file.addRequirement('create-adapted')
+            } else {
+                file.addModLoader('Fabric')
+                file.addRequirement('create-fly', 'fabric-api')
+            }
+
+            doLast { uploadArtifacts.each { if (it.curseFileId) logger.lifecycle("CurseForge file ID: ${it.curseFileId}") } }
+        }
+    }
 }

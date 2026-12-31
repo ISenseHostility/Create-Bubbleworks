@@ -21,7 +21,7 @@ import time
 import traceback
 from pathlib import Path
 
-from common import (ROOT, TARGETS, WORK, Failure, Server, at, calm_world, gradle_env, parse_snbt, pick_targets,
+from common import (ROOT, TARGETS, WORK, Failure, Server, at, calm_world, gradle_env, modrinth, parse_snbt, pick_targets,
                     server_files, soap, stacks)
 from test_jars import free_port
 
@@ -53,9 +53,19 @@ gradle.taskGraph.whenReady { graph ->
 
 def run_folder(target, side):
     """The folder that the build file gives to runServer or runClient."""
-    if target.folder == "26.x":
-        return ROOT / "26.x" / "run" / target.client[1].removeprefix("-Pmc=") / side
-    return ROOT / target.folder / target.client[0].split(":")[1] / "run" / side
+    run = ROOT / target.folder / target.client[0].split(":")[1] / "run"
+    return run / target.client[1].removeprefix("-Pmc=") / side if target.folder == "26.x" else run / side
+
+
+def prepare_adapted(folder):
+    """Create: Adapted takes its textures and sounds from the official jar for 1.21.1, which players add themselves."""
+    official = next(target for target in TARGETS if target.name == "neoforge-1.21.1")
+    jar = next(file for file in modrinth("create", official) if file.name.endswith("-6.0.10.jar"))
+    assets = folder / "config" / "create-adapted" / "external-assets"
+    assets.mkdir(parents=True, exist_ok=True)
+    shutil.copy(jar, assets / jar.name.removeprefix("1.21.1-"))
+    # Otherwise it waits for a click
+    (folder / "config" / "neoforge-client.toml").write_text("showLoadWarnings = false\n")
 
 
 def kill_in(folder):
@@ -76,6 +86,8 @@ class Game:
         self.folder = run_folder(target, "client")
         self.folder.mkdir(parents=True, exist_ok=True)
         (self.folder / "options.txt").write_text("".join(f"{key}:{value}\n" for key, value in OPTIONS.items()))
+        if target.create == "create-adapted":
+            prepare_adapted(self.folder)
         read, write = os.pipe()
         self.screen = subprocess.Popen(["Xvfb", "-displayfd", str(write), "-screen", "0", f"{WIDTH}x{HEIGHT}x24"],
                                        pass_fds=[write], stderr=subprocess.DEVNULL)
@@ -353,6 +365,31 @@ def pool(play):
     play.stand((60, G, 12), (63.5, G, 23))
 
 
+def goggles_help(play):
+    """What goggles say about a Bubbler that has something to do, but can't."""
+    server, game = play.server, play.game
+    pos = (80, G, 8)
+    server.run(f"setblock {at(pos)} {BUBBLER}[axis=x]")
+    play.throw(pos, "minecraft:apple", 5)
+    server.until("the items are in", lambda: play.waiting(pos) == {"minecraft:apple": 5})
+    server.run(f"setblock 80 {G} 7 minecraft:air", f"setblock 80 {G + 1} 8 {GLASS}")
+
+    def look(name):
+        server.run(f"item replace entity {play.player} armor.head with create:goggles")
+        play.stand((80.5, G, 5.5), (80.5, G + .6, 8))
+        game.picture(f"goggles-{name}")
+
+    play.hold(None)
+    look("needs-rotation")
+    play.motor(pos, 64)
+    look("needs-soap")
+    play.bubbler(pos, 1)
+    look("needs-room")
+    server.run(f"setblock 80 {G + 1} 8 minecraft:air")
+    play.check("the Bubbler goes on once nothing is missing", lambda: play.waiting(pos) == {})
+    play.motor(pos, 0)
+
+
 def goggles_and_tooltips(play):
     server, game = play.server, play.game
     pos = (70, G, 8)
@@ -392,7 +429,7 @@ def goggles_and_tooltips(play):
     game.key("Escape")
 
 
-STEPS = [tank_and_items, bubbles_in_the_air, views, mob_ride, pool, goggles_and_tooltips]
+STEPS = [tank_and_items, bubbles_in_the_air, views, mob_ride, pool, goggles_help, goggles_and_tooltips]
 
 
 def test(target):

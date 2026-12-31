@@ -21,6 +21,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -179,6 +180,32 @@ public class BubbleTests {
 			check(bubbles(helper).size() == 1, "did not resume once unblocked");
 			helper.succeed();
 		});
+	}
+
+	@GameTest(template = TEMPLATE, timeoutTicks = 200)
+	public static void gogglesTellWhatIsMissing(GameTestHelper helper) {
+		MechanicalBubblerBlockEntity be = setUp(helper, 0, 0);
+		check(be.getMissing() == null, "misses something without items: " + be.getMissing());
+		be.inventory.setItem(new ItemStack(Items.DIAMOND, 7));
+		check("needs_rotation".equals(be.getMissing()), "standing still, it misses " + be.getMissing());
+		List<Component> tooltip = be.describeNextBubble();
+		check(tooltip.size() == 3, "wrong lines: " + tooltip);
+		check(tooltip.get(1)
+			.getString()
+			.endsWith(" x7"), "wrong stack: " + tooltip.get(1));
+		helper.setBlock(BUBBLER.above(), Blocks.STONE);
+		motor(helper, BUBBLER.west(), Direction.EAST, 256);
+		helper.startSequence()
+			.thenWaitUntil(() -> check("needs_soap_for_items".equals(be.getMissing()), "without soap, it misses " + be.getMissing()))
+			.thenExecute(() -> Platform.INSTANCE.addSoap(be.tank, 100))
+			.thenIdle(10)
+			.thenExecute(() -> check("needs_room".equals(be.getMissing()), "below a stone, it misses " + be.getMissing()))
+			.thenExecute(() -> helper.setBlock(BUBBLER.above(), Blocks.AIR))
+			.thenWaitUntil(() -> check(bubbles(helper).size() == 1, "no bubble"))
+			.thenExecute(() -> check(be.getMissing() == null, "after the bubble, it misses " + be.getMissing()))
+			.thenExecute(() -> helper.spawnWithNoFreeWill(EntityType.CHICKEN, BUBBLER.above()))
+			.thenWaitUntil(() -> check("needs_soap_for_mob".equals(be.getMissing()), "below a chicken, it misses " + be.getMissing()))
+			.thenSucceed();
 	}
 
 	@GameTest(template = TEMPLATE)

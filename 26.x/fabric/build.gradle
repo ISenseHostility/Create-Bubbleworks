@@ -1,0 +1,71 @@
+apply plugin: 'net.fabricmc.fabric-loom'
+
+// Create Fly has the same classes as Create, but in other packages. The code in common/ uses Create's own names, and
+// create-fly-names.properties says what each of them is called here. So this compiles a copy with other imports.
+def names = new Properties()
+file('create-fly-names.properties').withReader('UTF-8') { names.load(it) }
+
+[main: sourceSets.main, gametest: sourceSets.gametest].each { name, sources ->
+    def common = sources.java.srcDirs.findAll { it.path.startsWith(rootProject.file('common').path) }
+    def renamed = tasks.register("rename${name.capitalize()}Imports", Sync) {
+        from common
+        into layout.buildDirectory.dir("generated/$name")
+        inputs.properties names
+        filteringCharset = 'UTF-8'
+        filter { line ->
+            def match = line =~ /^import ([\w.]+);$/
+            match && names[match.group(1)] ? "import ${names[match.group(1)]};" : line
+        }
+    }
+    sources.java.srcDirs = (sources.java.srcDirs - common) + [renamed]
+}
+
+loom {
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+        "${mod_id}_gametest" {
+            sourceSet sourceSets.gametest
+        }
+    }
+
+    runs {
+        client {
+            client()
+            runDir("run/${mc}/client")
+        }
+        server {
+            server()
+            runDir("run/${mc}/server")
+        }
+        // Runs all of the in-game tests and exits with an error if any of them fail
+        gameTestServer {
+            server()
+            source sourceSets.gametest
+            property 'fabric-api.gametest'
+            property 'fabric-api.gametest.report-file', file("build/gametest/${mc}/report.xml").path
+            runDir("run/${mc}/gametest")
+        }
+    }
+}
+
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Modrinth'
+                url = 'https://api.modrinth.com/maven'
+            }
+        }
+        filter { includeGroup('maven.modrinth') }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    // The port of Create to Fabric for Minecraft 26.x: https://modrinth.com/mod/create-fly
+    implementation "maven.modrinth:create-fly:${create_fly_version}"
+}

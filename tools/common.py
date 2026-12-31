@@ -31,15 +31,25 @@ class Target:
 
 def fabric_26(label, mc):
     pmc = f"-Pmc={mc}"
-    return Target(f"fabric-{label}", "26.x", label, "fabric", 25, ["build", pmc],
-                  f"build/libs/create-bubbleworks-fabric-{label}", ["runClient", pmc], ["runServer", pmc],
-                  "create-fly", api=True)
+    return Target(f"fabric-{label}", "26.x", label, "fabric", 25, [":fabric:build", pmc],
+                  f"fabric/build/libs/create-bubbleworks-fabric-{label}", [":fabric:runClient", pmc],
+                  [":fabric:runServer", pmc], "create-fly", api=True)
+
+
+def neoforge_26(label, mc):
+    pmc = f"-Pmc={mc}"
+    return Target(f"neoforge-{label}", "26.x", label, "neoforge", 25, [":neoforge:build", pmc],
+                  f"neoforge/build/libs/create-bubbleworks-neoforge-{label}", [":neoforge:runClient", pmc],
+                  [":neoforge:runServer", pmc], "create-adapted", since="1.4.0")
 
 
 TARGETS = [
     fabric_26("26.3", "26.3"),
     fabric_26("26.2", "26.2"),
     fabric_26("26.1.2", "26.1"),
+    neoforge_26("26.3", "26.3"),
+    neoforge_26("26.2", "26.2"),
+    neoforge_26("26.1.2", "26.1"),
     Target("neoforge-1.21.1", "1.21.1", "1.21.1", "neoforge", 21, [":neoforge:build"],
            "neoforge/build/libs/create-bubbleworks-neoforge-1.21.1", [":neoforge:runClient"], [":neoforge:runServer"],
            "create"),
@@ -129,6 +139,16 @@ def refabricated(target):
         yield download(f"{address}/releases/download/v{target.mc}-{version}/{name}", WORK / "downloads" / name)
 
 
+def adapted(target):
+    """Create: Adapted is only on CurseForge."""
+    address = "https://www.curseforge.com/api/v1/mods/1651484/files"
+    files = json.loads(fetch(f"{address}?pageIndex=0&pageSize=50&sort=dateCreated&sortDescending=true"
+                             "&removeAlphas=false"))["data"]
+    for file in files:
+        if {target.mc, "NeoForge"} <= set(file["gameVersions"]):
+            yield download(f"{address}/{file['id']}/download", WORK / "downloads" / file["fileName"])
+
+
 def metadata(jar):
     """The mod ID, the version, and which versions of Create a jar accepts."""
     with zipfile.ZipFile(jar) as archive:
@@ -147,7 +167,8 @@ def metadata(jar):
 
 
 def accepts(wanted, version):
-    """Knows the two ways that ranges are written in this mod: '>=6.0.9- <6.1' and '[6.0.10,6.1.0)'."""
+    """Knows the ways that ranges are written in this mod: '>=6.0.9- <6.1', '[6.0.10,6.1.0)', and one with a suffix, as
+    in '[6.0.11-adapted-1.31,6.1)'."""
     number = version_key(re.sub(r"[-+].*", "", version))
     maven = re.fullmatch(r"\[([^,]+),([^)]*)\)", wanted)
     if maven:
@@ -155,13 +176,15 @@ def accepts(wanted, version):
     else:
         low = re.search(r">=(\S+)", wanted)[1]
         high = re.search(r"<(\d\S*)", wanted)[1]
-    return number >= version_key(low) and (not high or number < version_key(high))
+    return number >= version_key(re.sub(r"[-+].*", "", low)) and (not high or number < version_key(high))
 
 
 def newest_create(target, jar):
     """The newest version of Create (or its port) that the jar accepts, because that's what players have."""
     wanted = metadata(jar)[2]
-    for candidate in refabricated(target) if target.create == "create-refabricated" else modrinth(target.create, target):
+    sources = {"create-refabricated": refabricated, "create-adapted": adapted}
+    source = sources.get(target.create, lambda t: modrinth(t.create, t))
+    for candidate in source(target):
         version = metadata(candidate)[1]
         if accepts(wanted, version):
             return candidate, version

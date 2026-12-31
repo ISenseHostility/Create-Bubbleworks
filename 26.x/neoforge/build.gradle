@@ -1,0 +1,62 @@
+apply plugin: 'net.neoforged.moddev'
+
+neoForge {
+    version = neo_version
+
+    addModdingDependenciesTo(sourceSets.gametest)
+
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+        "${mod_id}_gametest" {
+            sourceSet sourceSets.gametest
+        }
+    }
+
+    runs {
+        configureEach {
+            logLevel = org.slf4j.event.Level.INFO
+        }
+        client {
+            client()
+            gameDirectory = project.file("run/${mc}/client")
+            loadedMods = [neoForge.mods."${mod_id}"]
+        }
+        server {
+            server()
+            gameDirectory = project.file("run/${mc}/server")
+            programArgument '--nogui'
+            loadedMods = [neoForge.mods."${mod_id}"]
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = project.file("run/${mc}/gametest")
+            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
+            sourceSet = sourceSets.gametest
+        }
+    }
+}
+
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'CurseMaven'
+                url = 'https://cursemaven.com'
+            }
+        }
+        filter { includeGroup('curse.maven') }
+    }
+}
+
+// The port of Create to NeoForge for Minecraft 26.x: https://www.curseforge.com/minecraft/mc-mods/create-adapted
+def createAdapted = "curse.maven:create-adapted-1651484:${create_adapted_file}"
+
+dependencies {
+    implementation createAdapted
+
+    // Ponder and the other libraries are inside that jar. The game finds them there, but the compiler doesn't.
+    def jar = configurations.detachedConfiguration(dependencies.create(createAdapted)).tap { transitive = false }
+    compileOnly files(provider { zipTree(jar.singleFile).matching { include 'META-INF/jarjar/*.jar' } })
+}

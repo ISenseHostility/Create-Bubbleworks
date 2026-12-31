@@ -20,6 +20,18 @@ on:
         description: 'Fabric 26.1.2'
         type: boolean
         default: true
+      neoforge-26_3:
+        description: 'NeoForge 26.3'
+        type: boolean
+        default: true
+      neoforge-26_2:
+        description: 'NeoForge 26.2'
+        type: boolean
+        default: true
+      neoforge-26_1:
+        description: 'NeoForge 26.1.2'
+        type: boolean
+        default: true
       neoforge-1_21_1:
         description: 'NeoForge 1.21.1'
         type: boolean
@@ -79,9 +91,12 @@ jobs:
           INPUTS: ${{ toJson(inputs) }}
         run: |
           matrix=$(jq -nc --argjson inputs "$INPUTS" '[
-            {id: "fabric-26_3",     name: "Fabric 26.3",     folder: "26.x",   java: "25", tests: "runGameTestServer -Pmc=26.3", publish: "curseforge -Pmc=26.3"},
-            {id: "fabric-26_2",     name: "Fabric 26.2",     folder: "26.x",   java: "25", tests: "runGameTestServer -Pmc=26.2", publish: "curseforge -Pmc=26.2"},
-            {id: "fabric-26_1",     name: "Fabric 26.1.2",   folder: "26.x",   java: "25", tests: "runGameTestServer -Pmc=26.1", publish: "curseforge -Pmc=26.1"},
+            {id: "fabric-26_3",     name: "Fabric 26.3",     folder: "26.x",   java: "25", tests: ":fabric:runGameTestServer -Pmc=26.3", publish: ":fabric:curseforge -Pmc=26.3"},
+            {id: "fabric-26_2",     name: "Fabric 26.2",     folder: "26.x",   java: "25", tests: ":fabric:runGameTestServer -Pmc=26.2", publish: ":fabric:curseforge -Pmc=26.2"},
+            {id: "fabric-26_1",     name: "Fabric 26.1.2",   folder: "26.x",   java: "25", tests: ":fabric:runGameTestServer -Pmc=26.1", publish: ":fabric:curseforge -Pmc=26.1"},
+            {id: "neoforge-26_3",   name: "NeoForge 26.3",   folder: "26.x",   java: "25", tests: ":neoforge:runGameTestServer -Pmc=26.3", publish: ":neoforge:curseforge -Pmc=26.3"},
+            {id: "neoforge-26_2",   name: "NeoForge 26.2",   folder: "26.x",   java: "25", tests: ":neoforge:runGameTestServer -Pmc=26.2", publish: ":neoforge:curseforge -Pmc=26.2"},
+            {id: "neoforge-26_1",   name: "NeoForge 26.1.2", folder: "26.x",   java: "25", tests: ":neoforge:runGameTestServer -Pmc=26.1", publish: ":neoforge:curseforge -Pmc=26.1"},
             {id: "neoforge-1_21_1", name: "NeoForge 1.21.1", folder: "1.21.1", java: "21", tests: ":neoforge:runGameTestServer", publish: ":neoforge:curseforge"},
             {id: "fabric-1_21_1",   name: "Fabric 1.21.1",   folder: "1.21.1", java: "21", tests: ":fabric:runGameTestServer", publish: ":fabric:curseforge"},
             {id: "forge-1_20_1",    name: "Forge and NeoForge 1.20.1", folder: "1.20.1", java: "21", tests: ":forge:runGameTestServer", publish: ":forge:curseforge"},

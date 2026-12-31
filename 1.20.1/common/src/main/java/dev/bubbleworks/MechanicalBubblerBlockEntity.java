@@ -1,12 +1,17 @@
 package dev.bubbleworks;
 
+import java.util.ArrayList;
 import java.util.List;
+
+import org.jetbrains.annotations.Nullable;
 
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.content.kinetics.belt.behaviour.DirectBeltInputBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.fluid.SmartFluidTankBehaviour;
+import com.simibubi.create.foundation.utility.CreateLang;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -85,8 +90,7 @@ public abstract class MechanicalBubblerBlockEntity extends KineticBlockEntity im
 		if (!hasSoap(SOAP_PER_MOB_BUBBLE))
 			return false;
 
-		AABB grate = new AABB(worldPosition.above()).setMaxY(worldPosition.getY() + 1.25);
-		for (Mob mob : level.getEntitiesOfClass(Mob.class, grate, BubbleEntity::canCarry)) {
+		for (Mob mob : getMobsOnTop()) {
 			Vec3 pos = new Vec3(mob.getX(), worldPosition.getY() + 1, mob.getZ());
 			if (!hasRoom(pos, BubbleEntity.sizeFor(mob)))
 				pos = Vec3.atBottomCenterOf(worldPosition.above());
@@ -100,6 +104,74 @@ public abstract class MechanicalBubblerBlockEntity extends KineticBlockEntity im
 			return true;
 		}
 		return false;
+	}
+
+	/**
+	 * What goggles tell about the next bubble: a title, what waits for it, and what is still missing. Empty if nothing
+	 * waits. Works on the client too, which knows everything that this needs.
+	 */
+	public List<Component> describeNextBubble() {
+		List<Component> lines = new ArrayList<>();
+		Component content = getNextContent();
+		if (content == null)
+			return lines;
+		lines.add(Component.translatable("bubbleworks.gui.goggles.next_bubble"));
+		lines.add(content);
+		String missing = getMissing();
+		if (missing != null)
+			lines.add(Component.translatable("bubbleworks.gui.goggles." + missing)
+				.withStyle(ChatFormatting.GOLD));
+		return lines;
+	}
+
+	/** The stack or the mob that waits for a bubble, or null if there is nothing to wrap. */
+	private @Nullable Component getNextContent() {
+		Mob mob = getWaitingMob();
+		if (mob != null)
+			return mob.getDisplayName()
+				.copy()
+				.withStyle(ChatFormatting.GRAY);
+		ItemStack stack = inventory.getItem();
+		if (stack.isEmpty())
+			return null;
+		return Component.empty()
+			.append(stack.getHoverName()
+				.copy()
+				.withStyle(ChatFormatting.GRAY))
+			.append(Component.literal(" x" + stack.getCount())
+				.withStyle(ChatFormatting.GREEN));
+	}
+
+	/** Why the next bubble isn't coming, as the end of a translation key. Null if nothing is wrong. */
+	public @Nullable String getMissing() {
+		Mob mob = getWaitingMob();
+		if (mob == null && inventory.getItem()
+			.isEmpty())
+			return null;
+		if (getSpeed() == 0)
+			return "needs_rotation";
+		if (!hasSoap(mob == null ? SOAP_PER_ITEM_BUBBLE : SOAP_PER_MOB_BUBBLE))
+			return mob == null ? "needs_soap_for_items" : "needs_soap_for_mob";
+		Vec3 top = Vec3.atBottomCenterOf(worldPosition.above());
+		if (!hasRoom(top, mob == null ? BubbleEntity.ITEM_BUBBLE_SIZE : BubbleEntity.sizeFor(mob))
+			&& (mob == null || !hasRoom(new Vec3(mob.getX(), top.y, mob.getZ()), BubbleEntity.sizeFor(mob))))
+			return "needs_room";
+		return null;
+	}
+
+	/** The mob on the grate. Items go first if there is only enough soap for those. */
+	private @Nullable Mob getWaitingMob() {
+		if (!inventory.getItem()
+			.isEmpty() && !hasSoap(SOAP_PER_MOB_BUBBLE))
+			return null;
+		return getMobsOnTop().stream()
+			.findFirst()
+			.orElse(null);
+	}
+
+	private List<Mob> getMobsOnTop() {
+		AABB grate = new AABB(worldPosition.above()).setMaxY(worldPosition.getY() + 1.25);
+		return level.getEntitiesOfClass(Mob.class, grate, BubbleEntity::canCarry);
 	}
 
 	private boolean hasRoom(Vec3 bottomCenter, float size) {
@@ -125,7 +197,12 @@ public abstract class MechanicalBubblerBlockEntity extends KineticBlockEntity im
 	public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
 		boolean addedStress = super.addToGoggleTooltip(tooltip, isPlayerSneaking);
 		boolean addedSoap = addSoapTooltip(tooltip, isPlayerSneaking);
-		return addedStress || addedSoap;
+		List<Component> bubble = describeNextBubble();
+		for (int line = 0; line < bubble.size(); line++)
+			CreateLang.builder()
+				.add(bubble.get(line))
+				.forGoggles(tooltip, line == 0 ? 0 : 1);
+		return addedStress || addedSoap || !bubble.isEmpty();
 	}
 
 	protected abstract boolean addSoapTooltip(List<Component> tooltip, boolean isPlayerSneaking);

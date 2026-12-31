@@ -8,6 +8,7 @@ pluginManagement {
                 includeGroup('fabric-loom')
             }
         }
+        maven { url = 'https://maven.neoforged.net/releases' }
         gradlePluginPortal()
     }
 }
@@ -16,7 +17,8 @@ plugins {
 }
 
 // The Minecraft version to build for comes from -Pmc=<target> (default in gradle.properties). Each target has its
-// own versions/<target>.properties with the Minecraft, Fabric and Create Fly versions; those become project properties.
+// own versions/<target>.properties with the versions of Minecraft, the loaders and the ports of Create; those become
+// project properties.
 def mcTarget = providers.gradleProperty('mc').get()
 def targetFile = file("versions/${mcTarget}.properties")
 if (!targetFile.exists()) {
@@ -35,3 +37,5 @@ gradle.beforeProject { Project p ->
 }
 
 rootProject.name = 'create-bubbleworks-26.x'
+// common/ isn't a project: each loader compiles those sources itself, against its own port of Create
+include 'fabric', 'neoforge'
