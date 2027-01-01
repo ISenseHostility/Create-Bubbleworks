@@ -11,6 +11,7 @@ import net.minecraft.resources.Identifier;
 public class BubblePonderPlugin implements PonderPlugin {
 
 	private static final Identifier BUBBLER = Bubbleworks.asResource("mechanical_bubbler");
+	private static final Identifier CATCHER = Bubbleworks.asResource("bubble_catcher");
 
 	@Override
 	public String getModId() {
@@ -21,11 +22,15 @@ public class BubblePonderPlugin implements PonderPlugin {
 	public void registerScenes(PonderSceneRegistrationHelper<Identifier> helper) {
 		helper.addStoryBoard(BUBBLER, "mechanical_bubbler", BubbleScenes::mechanicalBubbler,
 			AllCreatePonderTags.KINETIC_APPLIANCES);
+		helper.addStoryBoard(CATCHER, "bubble_catcher", BubbleScenes::bubbleCatcher,
+			AllCreatePonderTags.LOGISTICS);
 	}
 
 	@Override
 	public void registerTags(PonderTagRegistrationHelper<Identifier> helper) {
 		helper.addToTag(AllCreatePonderTags.KINETIC_APPLIANCES)
 			.add(BUBBLER);
+		helper.addToTag(AllCreatePonderTags.LOGISTICS)
+			.add(CATCHER);
 	}
 }

@@ -22,8 +22,8 @@ import threading
 import traceback
 
 from common import (ROOT, TARGETS, WORK, Failure, Server, at, calm_world, download, fetch, gradle_env, java_home,
-                    kill_all, metadata, mod_version, modrinth, newest_create, pick_targets, server_files, soap,
-                    stacks, version_key)
+                    kill_all, metadata, mod_version, modrinth, newest_create, parse_snbt, pick_targets, server_files,
+                    soap, stacks, version_key)
 
 G = -60  # the first layer of air in a flat world
 BUBBLER = "bubbleworks:mechanical_bubbler[axis=x]"
@@ -273,6 +273,130 @@ def washing(server):
     server.run(f"fill {x - 1} {G} {z - 1} {x + 5} {G} {z + 1} minecraft:air", "kill @e[type=minecraft:item]")
 
 
+def catching(server, setup):
+    """The same kind of bubble line, but into a Bubble Catcher in front of a chest. Nothing may ever fall."""
+    x, z = 40, 8
+    bubbler, end = (x, G, z), x + 5
+    chest = (end + 1, G + 4, z)
+    full_bubbler(server, setup, bubbler)
+    server.run(f"fill {x} {G + 2} {z - 1} {end} {G + 4} {z - 1} {GLASS}",
+               f"fill {x} {G + 2} {z + 1} {end} {G + 4} {z + 1} {GLASS}",
+               f"fill {x} {G + 5} {z} {end} {G + 5} {z} {GLASS}",
+               f"setblock {at(chest)} minecraft:chest",
+               f"setblock {end} {G + 4} {z} bubbleworks:bubble_catcher[facing=west]",
+               f"setblock {x - 1} {G + 4} {z} create:encased_fan[facing=east]")
+    motor(server, x - 2, G + 4, z, 128)
+    want = {SWORD: 4, **LOAD}
+    feed(server, bubbler, [(SWORD, 1)] * 4 + list(LOAD.items()))
+    motor(server, x - 1, G, z, 64)
+    dropped = []
+
+    def arrived():
+        dropped.extend(line for line in server.run("execute as @e[type=minecraft:item] run data get entity @s Item")
+                       if "entity data" in line)
+        return stacks(server.data(f"block {at(chest)}"))
+
+    server.until("all stacks are in the chest", lambda: sum(arrived().values()) >= sum(want.values()))
+    check("a Bubble Catcher puts every item into the chest", arrived() == want, arrived())
+    check("and drops nothing", not dropped, dropped)
+    check("no bubble is left", server.count("@e[type=bubbleworks:bubble]") == 0)
+    server.run(f"setblock {x - 1} {G} {z} minecraft:air", f"setblock {x - 2} {G + 4} {z} minecraft:air")
+
+
+WAITING = (60, G + 1, 8)  # a Bubble Catcher
+
+
+def leave_waiting(server):
+    """A bubble at a Bubble Catcher with only a stone behind it."""
+    x, y, z = WAITING
+    server.run(f"fill {x - 4} {y + 1} {z} {x} {y + 1} {z} {GLASS}", f"setblock {x + 1} {y} {z} {STONE}",
+               f"setblock {x} {y} {z} bubbleworks:bubble_catcher[facing=west]",
+               f"summon bubbleworks:bubble {x - 1} {y} {z + .5} {{Size:0.75f,Motion:[0.3d,0.0d,0.0d],"
+               f'Item:{{id:"{FLOATING_ITEM}",count:{FLOATING_COUNT},Count:{FLOATING_COUNT}b}}}}')
+    server.until("the bubble is at the net", lambda: waiting_bubble(server).get("Pos", [0])[0] > x + .3)
+
+
+def waiting_bubble(server):
+    x, y, z = WAITING
+    return server.data(f"entity {bubbles((x - 1, y, z, 2, 1, 1))[:-1]},limit=1]") or {}
+
+
+def check_waiting(server):
+    x, y, z = WAITING
+    bubble = server.until("the waiting bubble is loaded", lambda: waiting_bubble(server))
+    check("after a restart, a bubble still waits at its Bubble Catcher",
+          stacks({"Item": bubble["Item"]}) == {FLOATING_ITEM: FLOATING_COUNT} and bubble["Pos"][0] > x + .3, bubble)
+    server.run(f"setblock {x + 1} {y} {z} minecraft:barrel")
+    server.until("the barrel gets the items", lambda: stacks(server.data(f"block {x + 1} {y} {z}")) == {
+        FLOATING_ITEM: FLOATING_COUNT})
+    check("and lets go of its items once there is space", not waiting_bubble(server))
+
+
+def through_a_portal(server):
+    """A bubble that a fan blows into a Nether portal comes out on the other side, with everything in it."""
+    x, z = 72, 60
+    nether = "execute in minecraft:the_nether run"
+    # Only players make a new portal on the other side in Minecraft 1.20.1, so there already is one
+    server.run(f"{nether} forceload add 0 0 15 15")
+    server.until("the Nether is loaded", lambda: not any("not loaded" in line for line in server.run(
+        f"{nether} execute if block 9 70 7 minecraft:air", f"{nether} setblock 9 70 7 minecraft:stone")))
+    server.run(f"{nether} fill 5 68 3 13 75 11 minecraft:air",
+               f"{nether} fill 9 69 6 9 73 9 minecraft:obsidian",
+               f"{nether} fill 9 70 7 9 72 8 minecraft:nether_portal[axis=z]",
+               f"fill {x} {G - 1} {z - 1} {x} {G + 3} {z + 2} minecraft:obsidian",
+               f"fill {x} {G} {z} {x} {G + 2} {z + 1} minecraft:nether_portal[axis=z]",
+               f"summon bubbleworks:bubble {x - 2} {G + .5} {z + 1} {{Size:0.75f,Motion:[0.3d,0.0d,0.0d],"
+               f'Item:{{id:"{FLOATING_ITEM}",count:{FLOATING_COUNT},Count:{FLOATING_COUNT}b}}}}')
+
+    def there():
+        found = {}
+        for kind in ("bubbleworks:bubble", "minecraft:item"):
+            # Only entities in the Nether count
+            for line in server.run(f"{nether} execute as @e[type={kind},x=0,y=0,z=0,distance=0..] run "
+                                   "data get entity @s Item"):
+                if "entity data" in line:
+                    for item, count in stacks({"Item": parse_snbt(line.split("entity data: ", 1)[1])}).items():
+                        found[item] = found.get(item, 0) + count
+        return found
+
+    server.until("the bubble is in the Nether", lambda: there().get(FLOATING_ITEM))
+    check("a bubble goes through a Nether portal, with its whole stack",
+          there().get(FLOATING_ITEM) == FLOATING_COUNT, there())
+    check("and isn't in the Overworld any more", server.count(
+        f"@e[type=bubbleworks:bubble,x={x},y={G},z={z},distance=..30]") == 0)
+    server.run(f"{nether} kill @e[type=bubbleworks:bubble]", f"{nether} kill @e[type=minecraft:item]",
+               f"fill {x} {G} {z} {x} {G + 2} {z + 1} minecraft:air")
+
+
+def on_a_contraption(server, setup):
+    """A Mechanical Piston moves a Bubbler with everything in it by one block."""
+    x, z = 40, 28
+    start, end = (x, G, z), (x + 1, G, z)
+    full_bubbler(server, setup, start)
+    feed(server, start, [(KEPT_ITEM, KEPT_COUNT)])
+    server.until("the hopper fills the Bubbler", lambda: stacks(server.data(f"block {at(start)}")) == {
+        KEPT_ITEM: KEPT_COUNT})
+    server.run(f"fill {x} {G} {z - 1} {x} {G + 1} {z - 1} minecraft:air",
+               f"setblock {x - 2} {G} {z} create:piston_extension_pole[facing=east]",
+               f"setblock {x - 1} {G} {z} create:mechanical_piston[facing=east,axis_along_first=false,state=retracted]",
+               f"setblock {x - 1} {G} {z + 1} create:creative_motor[facing=north]{{ScrollValue:16}}",
+               f"setblock {x - 1} {G} {z - 1} create:creative_motor[facing=south]{{ScrollValue:-16}}")
+
+    def moved():
+        return server.is_block(end, "bubbleworks:mechanical_bubbler")
+
+    try:
+        server.until("the Mechanical Piston moves the Bubbler", moved, 60)
+    except Failure:
+        server.run(f"setblock {x - 1} {G} {z + 1} create:creative_motor[facing=north]{{ScrollValue:-16}}",
+                   f"setblock {x - 1} {G} {z - 1} minecraft:air")
+        server.until("the Mechanical Piston moves the Bubbler", moved, 60)
+    data = server.data(f"block {at(end)}")
+    check("a Bubbler keeps its Soap and items on a contraption", tank(server, setup, end) == 2000 and stacks(
+        {key: value for key, value in data.items() if "tank" not in key.lower()}) == {KEPT_ITEM: KEPT_COUNT}, data)
+    server.run(f"fill {x - 3} {G} {z - 2} {x + 3} {G + 1} {z + 2} minecraft:air", "kill @e[type=minecraft:item]")
+
+
 def flying_sheep(server, setup):
     x, z = 8, 28
     bubbler = (x, G, z)
@@ -464,14 +588,20 @@ def test_jar(target):
             server.run("kill @e[type=!minecraft:player,type=!minecraft:item]")
             server.run("kill @e[type=minecraft:item]")
         factory(server, setup)
+        catching(server, setup)
         washing(server)
+        through_a_portal(server)
+        on_a_contraption(server, setup)
         flying_sheep(server, setup)
         before = leave_things(server, setup)
+        leave_waiting(server)
+        server.run("save-all flush")
         server.stop()
         check_log(server, "playing")
 
         server = setup.start(jar)
         check_kept(server, setup, before, "after a restart")
+        check_waiting(server)
         server.stop()
         check_log(server, "after a restart")
     finally:

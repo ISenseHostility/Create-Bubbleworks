@@ -28,6 +28,7 @@ from test_jars import free_port
 G = -60
 WIDTH, HEIGHT, SCALE = 1280, 720, 2
 BUBBLER = "bubbleworks:mechanical_bubbler"
+CATCHER = "bubbleworks:bubble_catcher"
 GLASS, STONE = "minecraft:glass", "minecraft:stone"
 
 OPTIONS = {
@@ -176,6 +177,21 @@ class Play:
         self.game.key("1")
         time.sleep(0.5)
 
+    def close_menus(self):
+        """Presses Escape until the player can drop something again, as that goes straight back to the game on some
+        versions, and through the inventory on others."""
+        for _ in range(4):
+            self.game.key("Escape")
+            self.server.run(f"clear {self.player}",
+                            f"item replace entity {self.player} hotbar.0 with minecraft:stick")
+            time.sleep(1)
+            self.game.key("q")
+            time.sleep(1)
+            if not self.inventory():
+                self.server.run("kill @e[type=minecraft:item]")
+                return
+        raise Failure("the menus don't close")
+
     def inventory(self):
         return stacks({"Inventory": (self.server.data(f"entity {self.player}") or {}).get("Inventory")})
 
@@ -192,7 +208,9 @@ class Play:
 
     def bubbler(self, pos, buckets=2):
         """A Bubbler, filled by hand."""
-        self.server.run(f"setblock {at(pos)} {BUBBLER}[axis=x]")
+        # Setting the same block again would empty it on Minecraft 1.20.1
+        if not self.server.is_block(pos, BUBBLER):
+            self.server.run(f"setblock {at(pos)} {BUBBLER}[axis=x]")
         for _ in range(buckets):
             before = self.soap(pos)
             self.hold("bubbleworks:soap_bucket")
@@ -385,6 +403,8 @@ def goggles_help(play):
     look("needs-soap")
     play.bubbler(pos, 1)
     look("needs-room")
+    play.check("the Bubbler keeps its items while something is missing",
+               lambda: play.waiting(pos) == {"minecraft:apple": 5})
     server.run(f"setblock 80 {G + 1} 8 minecraft:air")
     play.check("the Bubbler goes on once nothing is missing", lambda: play.waiting(pos) == {})
     play.motor(pos, 0)
@@ -403,33 +423,104 @@ def goggles_and_tooltips(play):
     server.run(f"item replace entity {play.player} armor.head with create:goggles")
     play.stand((70.5, G, 5.5), (70.5, G + .6, 8))
     game.picture("goggles")
-    play.hold(BUBBLER)
+    tooltips(play, BUBBLER, "")
+    tooltips(play, CATCHER, "catcher-")
+
+
+def tooltips(play, item, name):
+    """The tooltips of a block and of a Soap Bucket in the inventory, and the Ponder scene of the block."""
+    server, game = play.server, play.game
+    play.hold(item)
     server.run(f"item replace entity {play.player} hotbar.1 with bubbleworks:soap_bucket")
     game.key("e")
     time.sleep(1)
     # The first slot of the hotbar, in an inventory of 176 x 166 in the middle of the screen
     left, top = (WIDTH // SCALE - 176) // 2, (HEIGHT // SCALE - 166) // 2
-    game.point(left + 34, top + 150)
-    game.picture("tooltip-soap-bucket")
+    if not name:
+        game.point(left + 34, top + 150)
+        game.picture("tooltip-soap-bucket")
     game.point(left + 16, top + 150)
-    game.picture("tooltip")
+    game.picture(f"{name}tooltip")
     game.input("keydown", "shift")
     time.sleep(0.5)
-    game.picture("tooltip-shift")
+    game.picture(f"{name}tooltip-shift")
     game.input("keyup", "shift")
 
     # Holding W opens Ponder, which plays by itself
     game.key("w", 3)
     time.sleep(1)
     game.point(WIDTH // SCALE // 2, HEIGHT // SCALE - 6)
-    for step in range(10):
-        game.picture(f"ponder-{step:02}")
+    for step in range(11):
+        game.picture(f"{name}ponder-{step:02}")
         time.sleep(3)
-    game.key("Escape")
-    game.key("Escape")
+    play.close_menus()
 
 
-STEPS = [tank_and_items, bubbles_in_the_air, views, mob_ride, pool, goggles_help, goggles_and_tooltips]
+def catcher(play):
+    """Places a Bubble Catcher against a chest, and sees what it does with a bubble."""
+    server, game = play.server, play.game
+    chest, net = (90, G + 1, 10), (90, G + 1, 9)
+    contents = lambda: stacks(server.data(f"block {at(chest)}"))
+    # The last one that goggles_help made may still float around
+    server.run("kill @e[type=bubbleworks:bubble]", f"setblock 90 {G} 10 {STONE}", f"setblock {at(chest)} minecraft:chest[facing=east]",
+               f"fill 90 {G + 2} 5 90 {G + 2} 9 {GLASS}")
+    play.hold(CATCHER)
+    play.stand((90.5, G, 7.5), (90.5, G + 1.5, 10))
+    game.input("keydown", "shift")
+    time.sleep(0.3)
+    game.click(3)
+    game.input("keyup", "shift")
+    play.check("a Bubble Catcher goes on the side of a chest", lambda: server.is_block(net, CATCHER + "[facing=north]")
+               and play.inventory() == {})
+
+    def look(name):
+        server.run(f"item replace entity {play.player} armor.head with create:goggles")
+        # At the frame, because a bubble can be in front of the net
+        play.stand((89.5, G, 6.8), (90.5, G + 1.06, 9.65))
+        game.picture(f"catcher-{name}")
+
+    def bubble():
+        count = "Count:9b" if play.old else "count:9"
+        server.run(f'summon bubbleworks:bubble 90.5 {G + 1} 7.5 '
+                   f'{{Size:0.75f,Motion:[0.0d,0.0d,0.2d],Item:{{id:"minecraft:diamond",{count}}}}}')
+
+    play.hold(None)
+    look("fills")
+    bubble()
+    play.check("it puts what is in a bubble into the chest", lambda: contents() == {"minecraft:diamond": 9})
+    server.run(f"setblock {at(chest)} minecraft:air", f"setblock {at(chest)} minecraft:chiseled_stone_bricks",
+               "kill @e[type=minecraft:item]")
+    time.sleep(1)
+    bubble()
+    time.sleep(2)
+    look("needs-target")
+    server.run(f"setblock {at(chest)} minecraft:hopper",
+               *(f"item replace block {at(chest)} container.{slot} with minecraft:dirt 64" for slot in range(5)))
+    time.sleep(1)
+    look("needs-space")
+    play.check("a bubble waits at the net while there is no space", lambda: server.count(
+        "@e[type=bubbleworks:bubble]") == 1)
+    server.run(f"item replace block {at(chest)} container.2 with minecraft:air")
+    play.check("and goes in once there is", lambda: contents().get("minecraft:diamond") == 9
+               and server.count("@e[type=bubbleworks:bubble]") == 0)
+
+    play.hold("create:wrench")
+    play.stand((90.5, G, 7.3), (90.5, G + 1.5, 9.8))
+    game.input("keydown", "shift")
+    time.sleep(0.3)
+    game.click(3)
+    game.input("keyup", "shift")
+    play.check("a wrench picks it up", lambda: server.is_block(net, "minecraft:air")
+               and play.inventory().get(CATCHER) == 1)
+
+    for index, facing in enumerate(("north", "south", "east", "west", "up", "down")):
+        server.run(f"setblock {84 + index * 2} {G + 1} 20 {CATCHER}[facing={facing}]")
+    play.hold(None)
+    play.stand((90, G + 1, 16.5), (89.5, G + 1.5, 20))
+    game.picture("catchers-all-ways")
+
+
+STEPS = [tank_and_items, bubbles_in_the_air, views, mob_ride, pool, goggles_help, catcher, goggles_and_tooltips]
 
 
 def test(target):

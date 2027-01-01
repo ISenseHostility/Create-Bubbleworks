@@ -77,6 +77,26 @@ public class BubbleRegistry {
 				.craftRemainder(Items.BUCKET)
 				.stacksTo(1)));
 
+	// Bubble Catcher. New things go last, so that Forge can give everything in older worlds the same number as before
+
+	public static final Supplier<BubbleCatcherBlock> BUBBLE_CATCHER =
+		Platform.INSTANCE.register(BuiltInRegistries.BLOCK, "bubble_catcher",
+			() -> new BubbleCatcherBlock(BlockBehaviour.Properties.of()
+				.mapColor(MapColor.COLOR_ORANGE)
+				.strength(1.5f, 6)
+				.sound(SoundType.COPPER)
+				.noOcclusion()
+				.isRedstoneConductor((state, level, pos) -> false)));
+
+	public static final Supplier<BlockItem> BUBBLE_CATCHER_ITEM =
+		Platform.INSTANCE.register(BuiltInRegistries.ITEM, "bubble_catcher",
+			() -> new BlockItem(BUBBLE_CATCHER.get(), new Item.Properties()));
+
+	public static final Supplier<BlockEntityType<BubbleCatcherBlockEntity>> BUBBLE_CATCHER_BE =
+		Platform.INSTANCE.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, "bubble_catcher",
+			() -> BlockEntityType.Builder.of(BubbleCatcherBlockEntity::new, BUBBLE_CATCHER.get())
+				.build(null));
+
 	/** Loads this class, and so registers everything above. */
 	static void register() {
 	}

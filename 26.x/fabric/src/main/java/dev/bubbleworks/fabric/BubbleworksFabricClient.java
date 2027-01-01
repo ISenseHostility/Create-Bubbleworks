@@ -23,6 +23,7 @@ public class BubbleworksFabricClient implements ClientModInitializer {
 		// In this port of Create, these parts of a block entity exist on the client only
 		BlockEntityBehaviour.addClient(BubbleRegistry.MECHANICAL_BUBBLER_BE.get(), KineticAudioBehaviour::new);
 		BlockEntityBehaviour.addClient(BubbleRegistry.MECHANICAL_BUBBLER_BE.get(), MechanicalBubblerTooltip::new);
+		BlockEntityBehaviour.addClient(BubbleRegistry.BUBBLE_CATCHER_BE.get(), BubbleCatcherTooltip::new);
 
 		// Uses the textures block/soap_still and block/soap_flow
 		AllFluidConfigs.model(BubbleRegistry.SOAP.get());

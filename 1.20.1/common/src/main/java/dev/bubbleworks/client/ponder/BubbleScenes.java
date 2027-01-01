@@ -1,5 +1,6 @@
 package dev.bubbleworks.client.ponder;
 
+import com.simibubi.create.AllItems;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 
 import dev.bubbleworks.BubbleEntity;
@@ -196,6 +197,127 @@ public class BubbleScenes {
 		scene.idle(40);
 	}
 
+	public static void bubbleCatcher(SceneBuilder builder, SceneBuildingUtil util) {
+		CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+		scene.title("bubble_catcher", "Emptying Bubbles with a Bubble Catcher");
+		scene.configureBasePlate(1, 0, 7);
+		scene.scaleSceneView(.9f);
+		scene.setSceneOffsetY(-1);
+		scene.showBasePlate();
+
+		BlockPos bubbler = util.grid()
+			.at(2, 1, 3);
+		BlockPos catcher = util.grid()
+			.at(6, 4, 3);
+		Selection fan = util.select()
+			.fromTo(0, 1, 3, 1, 4, 3);
+		Selection roof = util.select()
+			.fromTo(2, 5, 3, 6, 5, 3);
+		Selection chest = util.select()
+			.fromTo(7, 1, 3, 7, 4, 3);
+
+		scene.world()
+			.setKineticSpeed(util.select()
+				.everywhere(), 0);
+		scene.world()
+			.modifyBlockEntity(bubbler, MechanicalBubblerBlockEntity.class, be -> Platform.INSTANCE.addSoap(be.tank, 1500));
+		scene.idle(10);
+
+		// The net
+
+		scene.world()
+			.showSection(chest, Direction.DOWN);
+		scene.idle(10);
+		scene.world()
+			.showSection(util.select()
+				.position(catcher), Direction.EAST);
+		scene.idle(10);
+		scene.overlay()
+			.showText(80)
+			.attachKeyFrame()
+			.pointAt(util.vector()
+				.blockSurface(catcher, Direction.DOWN))
+			.placeNearTarget()
+			.text("Bubble Catchers go on the side of a chest, a belt, a Depot or anything else that takes items");
+		scene.idle(90);
+
+		// A bubble that gets emptied
+
+		scene.world()
+			.showSection(util.select()
+				.fromTo(2, 1, 3, 2, 1, 7), Direction.NORTH);
+		scene.world()
+			.showSection(fan, Direction.EAST);
+		scene.idle(5);
+		scene.world()
+			.showSection(roof, Direction.DOWN);
+		scene.idle(15);
+		scene.world()
+			.setKineticSpeed(util.select()
+				.fromTo(2, 1, 3, 2, 1, 7), 32);
+		scene.world()
+			.setKineticSpeed(fan, 64);
+
+		Vec3 start = util.vector()
+			.topOf(bubbler);
+		// The net is 4 pixels in front of the chest
+		Vec3 atNet = new Vec3(7 - .25 - BubbleEntity.ITEM_BUBBLE_SIZE / 2, 5 - BubbleEntity.ITEM_BUBBLE_SIZE, 3.5);
+		ItemStack diamonds = new ItemStack(Items.DIAMOND);
+		dropOntoBubbler(scene, start, diamonds);
+		ElementLink<EntityElement> bubble = flyTo(scene, start, atNet, diamonds);
+		scene.overlay()
+			.showText(70)
+			.attachKeyFrame()
+			.pointAt(util.vector()
+				.blockSurface(catcher, Direction.WEST))
+			.placeNearTarget()
+			.text("A bubble that touches the net puts its items into the block behind it");
+		scene.idle(5);
+		burst(scene, bubble, atNet.add(0, BubbleEntity.ITEM_BUBBLE_SIZE / 2, 0));
+		scene.idle(80);
+
+		// A bubble that has to wait
+
+		ItemStack apple = new ItemStack(Items.APPLE);
+		dropOntoBubbler(scene, start, apple);
+		bubble = flyTo(scene, start, atNet, apple);
+		scene.overlay()
+			.showText(80)
+			.attachKeyFrame()
+			.pointAt(util.vector()
+				.blockSurface(catcher, Direction.WEST))
+			.placeNearTarget()
+			.text("Without space for the items, the net holds on to the bubble until there is some");
+		scene.idle(90);
+		scene.overlay()
+			.showControls(util.vector()
+				.blockSurface(catcher, Direction.DOWN), Pointing.UP, 70)
+			.withItem(AllItems.GOGGLES.asStack());
+		scene.overlay()
+			.showText(70)
+			.attachKeyFrame()
+			.pointAt(util.vector()
+				.blockSurface(catcher, Direction.WEST))
+			.placeNearTarget()
+			.text("Look at its frame with Engineer's Goggles on to see what it is waiting for");
+		scene.idle(80);
+		burst(scene, bubble, atNet.add(0, BubbleEntity.ITEM_BUBBLE_SIZE / 2, 0));
+		scene.markAsFinished();
+		scene.idle(20);
+	}
+
+	/** Blows a bubble, which a fan then pushes along a roof. Takes until it gets there. */
+	private static ElementLink<EntityElement> flyTo(CreateSceneBuilder scene, Vec3 start, Vec3 end, ItemStack stack) {
+		ElementLink<EntityElement> bubble = blow(scene, start, stack);
+		glide(scene, bubble, start.add(.1, 1.8, 0), 30);
+		scene.idle(30);
+		glide(scene, bubble, new Vec3(start.x + 1.2, end.y, end.z), 15);
+		scene.idle(15);
+		glide(scene, bubble, end, 45);
+		scene.idle(45);
+		return bubble;
+	}
+
 	private static void dropOntoBubbler(CreateSceneBuilder scene, Vec3 top, ItemStack stack) {
 		ElementLink<EntityElement> item = scene.world()
 			.createItemEntity(top.add(0, 2, 0), Vec3.ZERO, stack);
@@ -217,13 +339,17 @@ public class BubbleScenes {
 	private static ElementLink<EntityElement> pop(CreateSceneBuilder scene, ElementLink<EntityElement> bubble,
 		Vec3 pos, float size, ItemStack stack) {
 		Vec3 center = pos.add(0, size / 2, 0);
+		burst(scene, bubble, center);
+		return scene.world()
+			.createItemEntity(center.subtract(0, .125, 0), Vec3.ZERO, stack);
+	}
+
+	private static void burst(CreateSceneBuilder scene, ElementLink<EntityElement> bubble, Vec3 center) {
 		scene.world()
 			.modifyEntity(bubble, Entity::discard);
 		scene.effects()
 			.emitParticles(center, scene.effects()
 				.simpleParticleEmitter(ParticleTypes.BUBBLE_POP, Vec3.ZERO), 6, 1);
-		return scene.world()
-			.createItemEntity(center.subtract(0, .125, 0), Vec3.ZERO, stack);
 	}
 
 	/** Moves an entity in a straight line. Nothing in a scene is simulated by a server that could do it. */

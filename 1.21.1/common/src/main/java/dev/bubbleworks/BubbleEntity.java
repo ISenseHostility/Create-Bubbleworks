@@ -1,6 +1,9 @@
 package dev.bubbleworks;
 
+import org.jetbrains.annotations.Nullable;
+
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -31,7 +34,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * A soap bubble carrying either an item stack or a single mob. Rises slowly, gets carried by
- * Encased Fans, slides along bubble-safe blocks and pops on everything else.
+ * Encased Fans, slides along bubble-safe blocks and pops on everything else. Bubble Catchers
+ * empty it without letting go of what doesn't fit.
  */
 public class BubbleEntity extends Entity {
 
@@ -46,6 +50,9 @@ public class BubbleEntity extends Entity {
 	private static final int LIFETIME = 20 * 60;
 	private static final double RISE_SPEED = 0.06;
 	private static final double DRAG = 0.92;
+	/** How often a bubble that waits at a Bubble Catcher tries again. */
+	private static final int CATCHER_INTERVAL = 5;
+	private static final Direction.Axis[] AXES = Direction.Axis.values();
 
 	private static final EntityDataAccessor<ItemStack> ITEM =
 		SynchedEntityData.defineId(BubbleEntity.class, EntityDataSerializers.ITEM_STACK);
@@ -53,6 +60,8 @@ public class BubbleEntity extends Entity {
 		SynchedEntityData.defineId(BubbleEntity.class, EntityDataSerializers.FLOAT);
 
 	private int age;
+	/** Where the Bubble Catcher is that holds on to this bubble, because it has no space for the items yet. */
+	private @Nullable Direction heldTo;
 
 	private int lerpSteps;
 	private double lerpX;
@@ -120,7 +129,8 @@ public class BubbleEntity extends Entity {
 
 	private void floatAlong() {
 		Vec3 motion = getDeltaMovement();
-		motion = new Vec3(motion.x * DRAG, Mth.lerp(1 - DRAG, motion.y, RISE_SPEED), motion.z * DRAG);
+		motion = heldTo != null ? pullTo(heldTo)
+			: new Vec3(motion.x * DRAG, Mth.lerp(1 - DRAG, motion.y, RISE_SPEED), motion.z * DRAG);
 		setDeltaMovement(motion);
 
 		Vec3 before = position();
@@ -128,42 +138,78 @@ public class BubbleEntity extends Entity {
 		if (isRemoved())
 			return;
 
+		boolean wasHeld = heldTo != null;
+		heldTo = null;
 		Vec3 moved = position().subtract(before);
-		if (hitsSharpBlock(motion, moved))
+		boolean pops = false;
+		for (Direction.Axis axis : AXES) {
+			double intended = motion.get(axis);
+			if (intended == 0 || Mth.equal(intended, moved.get(axis)))
+				continue;
+			Direction side = Direction.fromAxisAndDirection(axis,
+				intended > 0 ? Direction.AxisDirection.POSITIVE : Direction.AxisDirection.NEGATIVE);
+			BlockPos touched = findSharpBlock(side);
+			if (touched == null)
+				continue;
+			if (isCatcher(level().getBlockState(touched))) {
+				enterCatcher(touched, side, wasHeld);
+				return;
+			}
+			pops = true;
+		}
+		if (pops)
 			pop();
 	}
 
-	/** Looks at the blocks which stopped the bubble this tick, and whether any of them would pop it. */
-	private boolean hitsSharpBlock(Vec3 intended, Vec3 moved) {
-		return hitsSharpBlock(blockedDistance(intended.x, moved.x), 0, 0)
-			|| hitsSharpBlock(0, blockedDistance(intended.y, moved.y), 0)
-			|| hitsSharpBlock(0, 0, blockedDistance(intended.z, moved.z));
-	}
-
-	private static double blockedDistance(double intended, double moved) {
-		return Mth.equal(intended, moved) ? 0 : Math.signum(intended) * 0.05;
-	}
-
-	private boolean hitsSharpBlock(double x, double y, double z) {
-		if (x == 0 && y == 0 && z == 0)
-			return false;
-
+	/** The block that stopped the bubble on this side and would pop it, or the Bubble Catcher if it touches one. */
+	private @Nullable BlockPos findSharpBlock(Direction side) {
 		AABB probe = getBoundingBox().deflate(1.0E-4)
-			.expandTowards(x, y, z);
+			.expandTowards(side.getStepX() * 0.05, side.getStepY() * 0.05, side.getStepZ() * 0.05);
 		VoxelShape probeShape = Shapes.create(probe);
 		CollisionContext context = CollisionContext.of(this);
+		BlockPos sharp = null;
 
-		for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(probe.getMinPosition()),
-			BlockPos.containing(probe.getMaxPosition()))) {
+		for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(probe.minX, probe.minY, probe.minZ),
+			BlockPos.containing(probe.maxX, probe.maxY, probe.maxZ))) {
 			BlockState state = level().getBlockState(pos);
 			if (state.is(BubbleTags.BUBBLE_SAFE))
 				continue;
 			VoxelShape shape = state.getCollisionShape(level(), pos, context);
-			if (!shape.isEmpty() && Shapes.joinIsNotEmpty(shape.move(pos.getX(), pos.getY(), pos.getZ()), probeShape,
+			if (shape.isEmpty() || !Shapes.joinIsNotEmpty(shape.move(pos.getX(), pos.getY(), pos.getZ()), probeShape,
 				BooleanOp.AND))
-				return true;
+				continue;
+			sharp = pos.immutable();
+			if (isCatcher(state))
+				return sharp;
 		}
-		return false;
+		return sharp;
+	}
+
+	// Bubble Catchers
+
+	/** Mobs can't go into a chest, so for them it is a block like any other. */
+	private boolean isCatcher(BlockState state) {
+		return state.getBlock() instanceof BubbleCatcherBlock && !getItem().isEmpty();
+	}
+
+	private void enterCatcher(BlockPos pos, Direction side, boolean wasHeld) {
+		heldTo = side;
+		// Also gets saved, so that it still touches the net when it is loaded again
+		setDeltaMovement(pullTo(side));
+		if (wasHeld && age % CATCHER_INTERVAL != 0
+			|| !(level().getBlockEntity(pos) instanceof BubbleCatcherBlockEntity catcher))
+			return;
+		ItemStack stack = getItem();
+		int stored = catcher.store(stack);
+		if (stored == 0)
+			return;
+		entityData.set(ITEM, stack.copyWithCount(stack.getCount() - stored));
+		if (getItem().isEmpty())
+			pop();
+	}
+
+	private static Vec3 pullTo(Direction side) {
+		return new Vec3(side.getStepX(), side.getStepY(), side.getStepZ()).scale(RISE_SPEED);
 	}
 
 	/** Bursts the bubble and lets go of whatever is inside. */

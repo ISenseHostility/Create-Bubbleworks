@@ -41,7 +41,7 @@ public class BubbleRegistry {
 
 	public static final Supplier<BlockEntityType<MechanicalBubblerBlockEntity>> MECHANICAL_BUBBLER_BE =
 		Platform.INSTANCE.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, "mechanical_bubbler",
-			key -> Platform.INSTANCE.createBubblerType());
+			key -> Platform.INSTANCE.createType(Platform.INSTANCE::createBubbler, MECHANICAL_BUBBLER.get()));
 
 	// Bubble
 
@@ -73,6 +73,28 @@ public class BubbleRegistry {
 				.craftRemainder(Items.BUCKET)
 				.stacksTo(1)
 				.setId(key)));
+
+	// Bubble Catcher. New things go last, so that Forge can give everything in older worlds the same number as before
+
+	public static final Supplier<BubbleCatcherBlock> BUBBLE_CATCHER =
+		Platform.INSTANCE.register(BuiltInRegistries.BLOCK, "bubble_catcher",
+			key -> new BubbleCatcherBlock(BlockBehaviour.Properties.of()
+				.mapColor(MapColor.COLOR_ORANGE)
+				.strength(1.5f, 6)
+				.sound(SoundType.COPPER)
+				.noOcclusion()
+				.isRedstoneConductor((state, level, pos) -> false)
+				.setId(key)));
+
+	public static final Supplier<BlockItem> BUBBLE_CATCHER_ITEM =
+		Platform.INSTANCE.register(BuiltInRegistries.ITEM, "bubble_catcher",
+			key -> new BlockItem(BUBBLE_CATCHER.get(), new Item.Properties()
+				.setId(key)
+				.useBlockDescriptionPrefix()));
+
+	public static final Supplier<BlockEntityType<BubbleCatcherBlockEntity>> BUBBLE_CATCHER_BE =
+		Platform.INSTANCE.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, "bubble_catcher",
+			key -> Platform.INSTANCE.createType(Platform.INSTANCE::createCatcher, BUBBLE_CATCHER.get()));
 
 	/** Loads this class, and so registers everything above. */
 	static void register() {

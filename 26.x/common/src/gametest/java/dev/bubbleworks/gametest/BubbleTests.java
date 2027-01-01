@@ -2,6 +2,12 @@ package dev.bubbleworks.gametest;
 
 import java.util.List;
 
+import com.simibubi.create.content.kinetics.belt.BeltBlock;
+import com.simibubi.create.content.kinetics.belt.BeltPart;
+
+import dev.bubbleworks.BubbleCatcherBlock;
+import dev.bubbleworks.BubbleCatcherBlockEntity;
+import dev.bubbleworks.BubbleCatcherBlockEntity.Status;
 import dev.bubbleworks.BubbleEntity;
 import dev.bubbleworks.BubbleRegistry;
 import dev.bubbleworks.MechanicalBubblerBlock;
@@ -15,6 +21,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -32,7 +39,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ComparatorBlock;
 import net.minecraft.world.level.block.WallSignBlock;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.ComparatorBlockEntity;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
@@ -408,6 +418,166 @@ public class BubbleTests {
 		helper.succeed();
 	}
 
+	// Bubble Catchers
+
+	private static final BlockPos CATCHER = new BlockPos(5, 3, 4);
+
+	/** A Bubble Catcher that faces west, in front of a block. */
+	private static BubbleCatcherBlockEntity catcher(GameTestHelper helper, BlockState target) {
+		for (int x = 0; x < 9; x++)
+			helper.setBlock(x, 4, 4, Blocks.GLASS);
+		helper.setBlock(CATCHER.east(), target);
+		helper.setBlock(CATCHER, BubbleRegistry.BUBBLE_CATCHER.get()
+			.defaultBlockState()
+			.setValue(BubbleCatcherBlock.FACING, Direction.WEST));
+		return helper.getBlockEntity(CATCHER, BubbleCatcherBlockEntity.class);
+	}
+
+	/** A bubble on its way to that Bubble Catcher. */
+	private static BubbleEntity throwBubble(GameTestHelper helper, ItemStack stack) {
+		BubbleEntity bubble = spawnBubble(helper, new Vec3(3, 3, 4.5), stack);
+		bubble.setDeltaMovement(.3, 0, 0);
+		return bubble;
+	}
+
+	private static Container chest(GameTestHelper helper) {
+		return helper.getBlockEntity(CATCHER.east(), ChestBlockEntity.class);
+	}
+
+	@GameTest(structure = STRUCTURE, maxTicks = 400)
+	public void catcherFillsAChest(GameTestHelper helper) {
+		BubbleCatcherBlockEntity be = catcher(helper, Blocks.CHEST.defaultBlockState());
+		chest(helper).setItem(4, new ItemStack(Items.DIAMOND, 30));
+		BubbleEntity bubble = throwBubble(helper, new ItemStack(Items.DIAMOND, 40));
+		helper.succeedWhen(() -> {
+			check(helper, !bubble.isAlive(), "the bubble is still there");
+			check(helper, chest(helper).countItem(Items.DIAMOND) == 70, "the chest has " + chest(helper).countItem(Items.DIAMOND));
+			check(helper, chest(helper).getItem(4)
+				.getCount() == 64, "did not fill up the stack that was there");
+			check(helper, loose(helper, Items.DIAMOND) == 0, "dropped something");
+			check(helper, be.getStatus() == Status.FILLS, "goggles say " + be.getStatus());
+		});
+	}
+
+	@GameTest(structure = STRUCTURE, maxTicks = 400)
+	public void catcherHoldsOnWithoutSpace(GameTestHelper helper) {
+		BubbleCatcherBlockEntity be = catcher(helper, Blocks.CHEST.defaultBlockState());
+		Container chest = chest(helper);
+		for (int slot = 0; slot < chest.getContainerSize(); slot++)
+			chest.setItem(slot, new ItemStack(Items.COBBLESTONE, 64));
+		chest.setItem(7, new ItemStack(Items.DIAMOND, 60));
+		BubbleEntity bubble = throwBubble(helper, new ItemStack(Items.DIAMOND, 10));
+		helper.startSequence()
+			.thenWaitUntil(() -> check(helper, bubble.getItem()
+				.getCount() == 6, "the bubble has " + bubble.getItem()))
+			.thenIdle(60)
+			.thenExecute(() -> {
+				check(helper, bubble.isAlive() && bubble.getItem()
+					.getCount() == 6, "did not wait");
+				check(helper, Vec3.atCenterOf(helper.absolutePos(CATCHER))
+					.distanceTo(bubble.getBoundingBox()
+						.getCenter()) < .5, "floated away");
+				check(helper, chest.countItem(Items.DIAMOND) == 64, "the chest has " + chest.countItem(Items.DIAMOND));
+				check(helper, be.getStatus() == Status.NEEDS_SPACE, "goggles say " + be.getStatus());
+				chest.setItem(0, ItemStack.EMPTY);
+			})
+			.thenWaitUntil(() -> check(helper, !bubble.isAlive(), "still waits"))
+			.thenExecute(() -> check(helper, chest.countItem(Items.DIAMOND) == 70 && loose(helper, Items.DIAMOND) == 0,
+				"the chest has " + chest.countItem(Items.DIAMOND)))
+			.thenWaitUntil(() -> check(helper, be.getStatus() == Status.FILLS, "goggles say " + be.getStatus()))
+			.thenSucceed();
+	}
+
+	@GameTest(structure = STRUCTURE, maxTicks = 400)
+	public void catcherNeedsSomethingBehindIt(GameTestHelper helper) {
+		BubbleCatcherBlockEntity be = catcher(helper, Blocks.STONE.defaultBlockState());
+		BubbleEntity bubble = throwBubble(helper, new ItemStack(Items.DIAMOND, 10));
+		helper.startSequence()
+			.thenWaitUntil(() -> check(helper, be.getStatus() == Status.NEEDS_TARGET, "goggles say " + be.getStatus()))
+			.thenIdle(60)
+			.thenExecute(() -> check(helper, bubble.isAlive(), "did not wait"))
+			.thenExecute(() -> helper.setBlock(CATCHER.east(), create("depot").defaultBlockState()))
+			.thenWaitUntil(() -> check(helper, !bubble.isAlive(), "still waits"))
+			.thenExecute(() -> check(helper, Automation.INSTANCE.extract(helper.getLevel(), helper.absolutePos(CATCHER.east()),
+				new ItemStack(Items.DIAMOND, 64)) == 10, "the Depot has something else"))
+			.thenExecute(() -> check(helper, loose(helper, Items.DIAMOND) == 0, "dropped something"))
+			.thenSucceed();
+	}
+
+	@GameTest(structure = STRUCTURE, maxTicks = 400)
+	public void catcherLoadsABelt(GameTestHelper helper) {
+		catcher(helper, Blocks.AIR.defaultBlockState());
+		BlockPos end = CATCHER.east()
+			.south();
+		// Away from the motor, so the belt drops the items at its end
+		for (BlockPos pos : List.of(end.north(2), end.north(), end))
+			helper.setBlock(pos, create("belt").defaultBlockState()
+				.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH)
+				.setValue(BeltBlock.PART, pos.equals(end) ? BeltPart.END : pos.equals(end.north()) ? BeltPart.MIDDLE : BeltPart.START));
+		motor(helper, end.north(2)
+			.east(), Direction.WEST, 64);
+		throwBubble(helper, new ItemStack(Items.DIAMOND, 10));
+		throwBubble(helper, new ItemStack(Items.EMERALD, 20));
+		helper.succeedWhen(() -> {
+			check(helper, bubbles(helper).isEmpty(), "a bubble still waits");
+			check(helper, loose(helper, Items.DIAMOND) == 10 && loose(helper, Items.EMERALD) == 20,
+				"the belt brought " + loose(helper, Items.DIAMOND) + " and " + loose(helper, Items.EMERALD));
+		});
+	}
+
+	@GameTest(structure = STRUCTURE, maxTicks = 400)
+	public void catcherAboveABubblerFillsTheChestAboveIt(GameTestHelper helper) {
+		MechanicalBubblerBlockEntity be = setUp(helper, 256, 1000);
+		helper.setBlock(BUBBLER.above(2), Blocks.HOPPER);
+		helper.setBlock(BUBBLER.above(), BubbleRegistry.BUBBLE_CATCHER.get()
+			.defaultBlockState()
+			.setValue(BubbleCatcherBlock.FACING, Direction.DOWN));
+		be.inventory.setItem(new ItemStack(Items.DIAMOND, 5));
+		helper.succeedWhen(() -> check(helper, be.inventory.getItem()
+			.isEmpty() && bubbles(helper).isEmpty() && helper.getBlockEntity(BUBBLER.above(2), HopperBlockEntity.class)
+			.countItem(Items.DIAMOND) == 5, "not in the hopper yet"));
+	}
+
+	@GameTest(structure = STRUCTURE, maxTicks = 400)
+	public void catcherLetsMobsOut(GameTestHelper helper) {
+		catcher(helper, Blocks.CHEST.defaultBlockState());
+		Mob chicken = mob(helper, "chicken", new BlockPos(1, 2, 1));
+		BubbleEntity bubble = BubbleEntity.forMob(helper.getLevel(), helper.absoluteVec(new Vec3(3, 3, 4.5)), chicken);
+		helper.getLevel()
+			.addFreshEntity(bubble);
+		chicken.startRiding(bubble, true, false);
+		bubble.setDeltaMovement(.3, 0, 0);
+		helper.succeedWhen(() -> {
+			check(helper, !bubble.isAlive(), "the bubble is still there");
+			check(helper, chicken.isAlive() && !chicken.isPassenger(), "the chicken did not get out");
+			check(helper, helper.relativeVec(chicken.position()).x < 5.5, "the chicken is behind the net");
+		});
+	}
+
+	@GameTest(structure = STRUCTURE, maxTicks = 100)
+	public void catcherFillsAllSorts(GameTestHelper helper) {
+		BlockPos pos = CATCHER.east();
+		for (Block block : List.of(Blocks.BARREL, create("item_vault"), create("basin"),
+			BubbleRegistry.MECHANICAL_BUBBLER.get())) {
+			helper.setBlock(pos, block);
+			ItemStack stack = new ItemStack(Items.DIAMOND, 5);
+			check(helper, Platform.INSTANCE.takesItems(helper.getLevel(), helper.absolutePos(pos), Direction.WEST)
+				&& Platform.INSTANCE.insertItems(helper.getLevel(), helper.absolutePos(pos), Direction.WEST, stack) == 5,
+				block + " did not take everything");
+			helper.setBlock(pos, Blocks.AIR);
+		}
+		helper.succeed();
+	}
+
+	@GameTest(structure = STRUCTURE, maxTicks = 100)
+	public void breakingACatcherDropsIt(GameTestHelper helper) {
+		catcher(helper, Blocks.CHEST.defaultBlockState());
+		helper.getLevel()
+			.destroyBlock(helper.absolutePos(CATCHER), true);
+		helper.succeedWhen(
+			() -> check(helper, loose(helper, BubbleRegistry.BUBBLE_CATCHER_ITEM.get()) == 1, "the Bubble Catcher was lost"));
+	}
+
 	// Soap
 
 	@GameTest(structure = STRUCTURE, maxTicks = 600)
@@ -431,18 +601,32 @@ public class BubbleTests {
 
 	// Recipes
 
-	@GameTest(structure = STRUCTURE, maxTicks = 100)
-	public void bubblerCanBeCrafted(GameTestHelper helper) {
-		ItemStack sheet = createItem("copper_sheet");
-		CraftingInput input = CraftingInput.of(3, 2, List.of(ItemStack.EMPTY, createItem("shaft"),
-			ItemStack.EMPTY, sheet, createItem("basin"), sheet));
-		ItemStack result = helper.getLevel()
+	/** What comes out of a crafting table for two rows of three items. */
+	private static ItemStack craft(GameTestHelper helper, ItemStack... items) {
+		CraftingInput input = CraftingInput.of(3, 2, List.of(items));
+		return helper.getLevel()
 			.recipeAccess()
 			.getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel())
 			.map(recipe -> recipe.value()
 				.assemble(input))
 			.orElse(ItemStack.EMPTY);
+	}
+
+	@GameTest(structure = STRUCTURE, maxTicks = 100)
+	public void bubblerCanBeCrafted(GameTestHelper helper) {
+		ItemStack sheet = createItem("copper_sheet");
+		ItemStack result =
+			craft(helper, ItemStack.EMPTY, createItem("shaft"), ItemStack.EMPTY, sheet, createItem("basin"), sheet);
 		check(helper, result.is(BubbleRegistry.MECHANICAL_BUBBLER_ITEM.get()), "crafted " + result);
+		helper.succeed();
+	}
+
+	@GameTest(structure = STRUCTURE, maxTicks = 100)
+	public void catcherCanBeCrafted(GameTestHelper helper) {
+		ItemStack string = new ItemStack(Items.STRING);
+		ItemStack sheet = createItem("copper_sheet");
+		ItemStack result = craft(helper, string, string, string, sheet, createItem("andesite_funnel"), sheet);
+		check(helper, result.is(BubbleRegistry.BUBBLE_CATCHER_ITEM.get()) && result.getCount() == 1, "crafted " + result);
 		helper.succeed();
 	}
 

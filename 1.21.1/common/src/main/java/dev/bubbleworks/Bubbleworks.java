@@ -45,6 +45,7 @@ public class Bubbleworks {
 
 	public static void fillCreativeTab(Consumer<ItemLike> tab) {
 		tab.accept(BubbleRegistry.MECHANICAL_BUBBLER_ITEM.get());
+		tab.accept(BubbleRegistry.BUBBLE_CATCHER_ITEM.get());
 		tab.accept(BubbleRegistry.SOAP_BUCKET.get());
 	}
 

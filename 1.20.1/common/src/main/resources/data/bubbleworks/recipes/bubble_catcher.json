@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "CFC"
+  ],
+  "key": {
+    "S": { "item": "minecraft:string" },
+    "C": { "tag": "bubbleworks:copper_plates" },
+    "F": { "item": "create:andesite_funnel" }
+  },
+  "result": { "count": 1, "item": "bubbleworks:bubble_catcher" }
+}

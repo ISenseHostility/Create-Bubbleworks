@@ -1,6 +1,7 @@
 package dev.bubbleworks;
 
 import java.util.ServiceLoader;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -8,13 +9,16 @@ import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.fluid.SmartFluidTankBehaviour;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -39,7 +43,9 @@ public interface Platform {
 
 	MechanicalBubblerBlockEntity createBubbler(BlockPos pos, BlockState state);
 
-	BlockEntityType<MechanicalBubblerBlockEntity> createBubblerType();
+	BubbleCatcherBlockEntity createCatcher(BlockPos pos, BlockState state);
+
+	<T extends BlockEntity> BlockEntityType<T> createType(BiFunction<BlockPos, BlockState, T> factory, Block block);
 
 	/** A tank which only takes soap. */
 	SmartFluidTankBehaviour createSoapTank(SmartBlockEntity be, int capacity);
@@ -51,4 +57,10 @@ public interface Platform {
 
 	/** Uses the item on the tank, for example to empty a bucket into it. */
 	boolean exchangeFluid(Level level, Player player, InteractionHand hand, ItemStack stack, SmartBlockEntity be);
+
+	/** Whether the block at this position has an inventory that items can go into from this side. */
+	boolean takesItems(Level level, BlockPos pos, Direction side);
+
+	/** Puts as much of a stack as possible into a block, and returns how many items that were. May change the stack. */
+	int insertItems(Level level, BlockPos pos, Direction side, ItemStack stack);
 }

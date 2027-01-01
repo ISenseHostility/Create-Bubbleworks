@@ -5,6 +5,8 @@ import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
+import org.jetbrains.annotations.Nullable;
+
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.fluid.SmartFluidTankBehaviour;
 import com.simibubi.create.foundation.fluid.FluidHelper;
@@ -16,6 +18,7 @@ import dev.bubbleworks.MechanicalBubblerBlockEntity;
 import dev.bubbleworks.Platform;
 import dev.bubbleworks.client.BubbleworksClient;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
@@ -24,16 +27,20 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.minecraftforge.common.SoundActions;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidType;
 import net.minecraftforge.fluids.ForgeFlowingFluid;
 import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.ItemHandlerHelper;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 
@@ -136,5 +143,26 @@ public class ForgePlatform implements Platform {
 		SmartBlockEntity be) {
 		return FluidHelper.tryEmptyItemIntoBE(level, player, hand, stack, be)
 			|| FluidHelper.tryFillItemFromBE(level, player, hand, stack, be);
+	}
+
+	@Override
+	public boolean takesItems(Level level, BlockPos pos, Direction side) {
+		return findInventory(level, pos, side) != null;
+	}
+
+	@Override
+	public int insertItems(Level level, BlockPos pos, Direction side, ItemStack stack) {
+		IItemHandler inventory = findInventory(level, pos, side);
+		int count = stack.getCount();
+		return inventory == null ? 0
+			: count - ItemHandlerHelper.insertItemStacked(inventory, stack, false)
+				.getCount();
+	}
+
+	private static @Nullable IItemHandler findInventory(Level level, BlockPos pos, Direction side) {
+		BlockEntity be = level.getBlockEntity(pos);
+		return be == null ? null
+			: be.getCapability(ForgeCapabilities.ITEM_HANDLER, side)
+				.orElse(null);
 	}
 }

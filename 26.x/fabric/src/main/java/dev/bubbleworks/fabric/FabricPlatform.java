@@ -1,5 +1,6 @@
 package dev.bubbleworks.fabric;
 
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -8,10 +9,12 @@ import com.zurrtum.create.foundation.blockEntity.behaviour.fluid.SmartFluidTankB
 import com.zurrtum.create.foundation.blockEntity.behaviour.fluid.SmartFluidTankBehaviour.InternalFluidHandler;
 import com.zurrtum.create.foundation.blockEntity.behaviour.fluid.SmartFluidTankBehaviour.TankSegment;
 import com.zurrtum.create.foundation.fluid.FluidHelper;
+import com.zurrtum.create.foundation.item.ItemHelper;
 import com.zurrtum.create.infrastructure.fluids.FluidBlock;
 import com.zurrtum.create.infrastructure.fluids.FluidEntry;
 import com.zurrtum.create.infrastructure.fluids.FluidStack;
 
+import dev.bubbleworks.BubbleCatcherBlockEntity;
 import dev.bubbleworks.BubbleRegistry;
 import dev.bubbleworks.BubbleTags;
 import dev.bubbleworks.Bubbleworks;
@@ -23,12 +26,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -75,8 +81,14 @@ public class FabricPlatform implements Platform {
 	}
 
 	@Override
-	public BlockEntityType<MechanicalBubblerBlockEntity> createBubblerType() {
-		return FabricBlockEntityTypeBuilder.create(this::createBubbler, BubbleRegistry.MECHANICAL_BUBBLER.get())
+	public BubbleCatcherBlockEntity createCatcher(BlockPos pos, BlockState state) {
+		return new FabricCatcherBlockEntity(pos, state);
+	}
+
+	@Override
+	public <T extends BlockEntity> BlockEntityType<T> createType(BiFunction<BlockPos, BlockState, T> factory,
+		Block block) {
+		return FabricBlockEntityTypeBuilder.create(factory::apply, block)
 			.build();
 	}
 
@@ -116,5 +128,16 @@ public class FabricPlatform implements Platform {
 		SmartBlockEntity be) {
 		return FluidHelper.tryEmptyItemIntoBE(level, player, hand, stack, be)
 			|| FluidHelper.tryFillItemFromBE(level, player, hand, stack, be);
+	}
+
+	@Override
+	public boolean takesItems(Level level, BlockPos pos, Direction side) {
+		return ItemHelper.getInventory(level, pos, side) != null;
+	}
+
+	@Override
+	public int insertItems(Level level, BlockPos pos, Direction side, ItemStack stack) {
+		Container inventory = ItemHelper.getInventory(level, pos, side);
+		return inventory == null ? 0 : inventory.insertExist(stack, side);
 	}
 }

@@ -1,0 +1,34 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_funnel": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "create:andesite_funnel"
+            ]
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "bubbleworks:bubble_catcher"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_funnel"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "bubbleworks:bubble_catcher"
+    ]
+  }
+}

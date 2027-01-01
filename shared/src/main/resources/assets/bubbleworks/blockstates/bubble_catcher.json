@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "facing=up": { "model": "bubbleworks:block/bubble_catcher" },
+    "facing=down": { "model": "bubbleworks:block/bubble_catcher", "x": 180 },
+    "facing=north": { "model": "bubbleworks:block/bubble_catcher", "x": 90 },
+    "facing=east": { "model": "bubbleworks:block/bubble_catcher", "x": 90, "y": 90 },
+    "facing=south": { "model": "bubbleworks:block/bubble_catcher", "x": 90, "y": 180 },
+    "facing=west": { "model": "bubbleworks:block/bubble_catcher", "x": 90, "y": 270 }
+  }
+}

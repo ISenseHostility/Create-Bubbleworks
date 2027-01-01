@@ -11,6 +11,7 @@ import net.minecraft.resources.ResourceLocation;
 public class BubblePonderPlugin implements PonderPlugin {
 
 	private static final ResourceLocation MECHANICAL_BUBBLER = Bubbleworks.asResource("mechanical_bubbler");
+	private static final ResourceLocation BUBBLE_CATCHER = Bubbleworks.asResource("bubble_catcher");
 
 	@Override
 	public String getModId() {
@@ -22,11 +23,15 @@ public class BubblePonderPlugin implements PonderPlugin {
 		helper.forComponents(MECHANICAL_BUBBLER)
 			.addStoryBoard("mechanical_bubbler", BubbleScenes::mechanicalBubbler,
 				AllCreatePonderTags.KINETIC_APPLIANCES);
+		helper.forComponents(BUBBLE_CATCHER)
+			.addStoryBoard("bubble_catcher", BubbleScenes::bubbleCatcher, AllCreatePonderTags.LOGISTICS);
 	}
 
 	@Override
 	public void registerTags(PonderTagRegistrationHelper<ResourceLocation> helper) {
 		helper.addToTag(AllCreatePonderTags.KINETIC_APPLIANCES)
 			.add(MECHANICAL_BUBBLER);
+		helper.addToTag(AllCreatePonderTags.LOGISTICS)
+			.add(BUBBLE_CATCHER);
 	}
 }

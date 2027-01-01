@@ -29,6 +29,9 @@ public class BubbleworksClient {
 		TooltipModifier.REGISTRY.register(bubbler,
 			new ItemDescription.Modifier(bubbler, FontHelper.Palette.STANDARD_CREATE)
 				.andThen(TooltipModifier.mapNull(KineticStats.create(bubbler))));
+		Item catcher = BubbleRegistry.BUBBLE_CATCHER_ITEM.get();
+		TooltipModifier.REGISTRY.register(catcher,
+			new ItemDescription.Modifier(catcher, FontHelper.Palette.STANDARD_CREATE));
 
 		PonderIndex.addPlugin(new BubblePonderPlugin());
 	}

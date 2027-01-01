@@ -14,6 +14,10 @@ import dev.bubbleworks.MechanicalBubblerBlockEntity;
 import dev.bubbleworks.Platform;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -93,5 +97,22 @@ public class FabricPlatform implements Platform {
 		SmartBlockEntity be) {
 		return FluidHelper.tryEmptyItemIntoBE(level, player, hand, stack, be, Direction.NORTH)
 			|| FluidHelper.tryFillItemFromBE(level, player, hand, stack, be, Direction.NORTH);
+	}
+
+	@Override
+	public boolean takesItems(Level level, BlockPos pos, Direction side) {
+		Storage<ItemVariant> inventory = ItemStorage.SIDED.find(level, pos, side);
+		return inventory != null && inventory.supportsInsertion();
+	}
+
+	@Override
+	public int insertItems(Level level, BlockPos pos, Direction side, ItemStack stack) {
+		Storage<ItemVariant> inventory = ItemStorage.SIDED.find(level, pos, side);
+		try (Transaction transaction = Transaction.openOuter()) {
+			long moved =
+				StorageUtil.tryInsertStacking(inventory, ItemVariant.of(stack), stack.getCount(), transaction);
+			transaction.commit();
+			return (int) moved;
+		}
 	}
 }
