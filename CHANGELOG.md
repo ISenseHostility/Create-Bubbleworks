@@ -1,6 +1,9 @@
-## 1.4.0
+## 1.5.0
 
-- **Now for NeoForge 26.1.2, 26.2 and 26.3 too.** It needs [Create: Adapted](https://www.curseforge.com/minecraft/mc-mods/create-adapted) 1.31 or newer, an unofficial and experimental port of Create. That one doesn't come with Create's textures and sounds, so you also have to put the official `create-1.21.1-6.0.10.jar` in `config/create-adapted/external-assets`, and not in `mods`.
-- **Goggles tell what a Bubbler is waiting for.** Look at one with Engineer's Goggles on, and they show the stack or the mob that is next, and what's missing if no bubble comes: Rotational Force, Soap, or free space above it.
+The server and the players have to update together, because there is a new block.
 
-Everything you built with 1.2.0 and 1.3.0 keeps working.
+- **New: the Bubble Catcher.** A net that empties bubbles into the chest, belt, Depot or anything else behind it, so that nothing lands on the floor. Craft it from three string above a copper sheet, an Andesite Funnel and another copper sheet, and sneak to place it against a chest.
+- **It waits for space.** If not everything fits, the net holds on to the bubble and keeps trying. Look at its frame with Engineer's Goggles on to see where the items go, or what's missing.
+- **Bubbles fly through Nether portals on Minecraft 26.x too.** On those versions, they went past the portal as if it wasn't there.
+
+Everything you built with 1.2.0 and newer keeps working.

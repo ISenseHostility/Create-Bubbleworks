@@ -15,7 +15,7 @@ something changes.
 | [`logo.gif`](logo.gif) | 1465 × 300 | Icon and wordmark, transparent background |
 | [`banner.gif`](banner.gif) | 1600 × 512 | Animated banner at the top of the README and the CurseForge page |
 | [`how-it-works.gif`](how-it-works.gif) | 1600 × 464 | The four steps, animated |
-| [`recipes.gif`](recipes.gif) | 1600 × 496 | Both recipes, animated |
+| [`recipes.gif`](recipes.gif) | 1600 × 880 | All recipes, animated |
 | [`footer.gif`](footer.gif) | 1600 × 208 | Animated closing banner |
 | [`headers/`](headers) | 1600 × 160 | Animated section headers |
 | [`badges/`](badges) | 80 px high | Download, loader, LTS and dependency badges. Show them at `height="40"` |

@@ -507,6 +507,55 @@
     '.aa....aa.',
   ], { a: { fill: C.a3, light: C.a5, dark: C.a2 }, b: { fill: C.a1 }, D: { fill: C.a0 } }, { flat: 'bD' });
 
+  S.string = () => shaded([
+    '.....ww...',
+    '...ww..w..',
+    '..w....w..',
+    '..w...w...',
+    '...www....',
+    '.ww...ww..',
+    'w.......w.',
+    'w......w..',
+    '.wwwwww...',
+  ], { w: { fill: C.cream, light: C.creamLight, dark: C.creamDark } });
+
+  S.funnel = () => shaded([
+    'aaaaaaaaaa',
+    'aDDDDDDDDa',
+    'aaaaaaaaaa',
+    '.abbbbbba.',
+    '..abbbba..',
+    '..aaaaaa..',
+    '...aDDa...',
+    '...aaaa...',
+  ], { a: { fill: C.a3, light: C.a5, dark: C.a2 }, b: { fill: C.brass, light: C.brassLight, dark: C.brassDark }, D: { fill: C.a0 } }, { flat: 'D' });
+
+  /** A Bubble Catcher from the front: a copper ring with a net in it. */
+  S.catcher = () => bevel(15, 15, () => true, {
+    fill: C.copper, light: C.copperLight, dark: C.copperDark, outline: C.ink,
+    paint: (x, y, c) => {
+      if (x >= 2 && x <= 12 && y >= 2 && y <= 12) {
+        if ((x + y) % 5 === 4 || (x - y + 15) % 5 === 0) return (x + y) % 5 === 4 && (x - y + 15) % 5 === 0 ? C.creamLight : C.creamDim;
+        return y === 2 || x === 2 ? C.a0 : x > 4 && x < 10 && y > 4 && y < 10 ? C.ink : C.a1;
+      }
+      return (x === 1 || x === 13) && (y === 1 || y === 13) ? C.copperPale : c;
+    },
+  });
+
+  /** The same from its side, with the net on the left. */
+  S.catcherSide = () => bevel(5, 15, () => true, {
+    fill: C.copper, light: C.copperLight, dark: C.copperDark, outline: C.ink,
+    paint: (x, y, c) => (x === 2 && y > 1 && y < 13 ? (y % 3 ? C.creamDim : C.creamLight) : c),
+  });
+
+  S.chest = () => bevel(15, 14, () => true, {
+    fill: C.wood, light: C.woodLight, dark: C.woodDark, outline: C.ink,
+    paint: (x, y, c) => {
+      if (x >= 6 && x <= 8 && y >= 4 && y <= 7) return y === 4 ? C.a5 : x === 8 || y === 7 ? C.a3 : C.a4;
+      return y === 5 ? C.woodDeep : c;
+    },
+  });
+
   S.slimeBall = () => bevel(9, 9, (x, y) => Math.hypot(x - 4, y - 4) <= 4.4, {
     fill: C.slime, light: C.slimeLight, dark: C.slimeDark, outline: C.ink,
     paint: (x, y, c) => (x >= 2 && x <= 3 && y >= 2 && y <= 3 ? C.slimePale : c),

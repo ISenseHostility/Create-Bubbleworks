@@ -6,11 +6,12 @@
 <link rel="stylesheet" href="lib/base.css">
 <script src="lib/pixel.js"></script>
 <style>
-  #art { width: 1600px; height: 496px; }
+  #art { width: 1600px; height: 880px; }
   .name { position: absolute; top: 26px; }
   .wordmark { font-size: 68px; --o: 5px; }
   .note { position: absolute; top: 368px; font: 500 28px/1.2 'Pixelify Sans', sans-serif; color: var(--cream-dim); text-shadow: 0 4px 0 var(--ink), 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 -4px 0 var(--ink); }
-  .note[style*="864"] { top: 312px; }
+  .note[style$="864px"] { top: 312px; }
+  .note.low { top: 800px; }
   .note b { color: var(--pink); font-weight: 500; }
 </style>
 </head>
@@ -19,13 +20,15 @@
   <div class="layer">
     <div class="name wordmark" style="left:64px"><span class="back">Mechanical Bubbler</span><span class="front"><i class="soap">Mechanical Bubbler</i></span></div>
     <div class="name wordmark" style="left:864px"><span class="back">Soap</span><span class="front"><i class="soap">Soap</i></span></div>
+    <div class="name wordmark" style="left:64px; top:458px"><span class="back">Bubble Catcher</span><span class="front"><i class="soap">Bubble Catcher</i></span></div>
+    <div class="note low" style="left:864px;">Goes on a <b>chest</b>, a <b>belt</b> or a <b>Depot</b></div>
     <div class="note" style="left:864px">Mix in a basin with a<br><b>Mechanical Mixer</b></div>
     <div class="note" style="left:64px">Any <b>copper sheet</b> will do</div>
   </div>
 </div>
 <script>
   const { C, canvas, px, rect, vGradient, glow, draw, S, bubble, pop, frame, scaled, ready, param } = PX;
-  const W = 200, H = 62, SCALE = 8, FRAMES = 40;
+  const W = 200, H = 110, SCALE = 8, FRAMES = 40;
   // Frame 0 is the still picture. Then the bubble bursts, the ingredients go in one by one, and out comes the result.
   const now = +param('frame', 0) % FRAMES;
   /** From 0 to 1 while the frame goes from `a` to `b`. */
@@ -38,7 +41,8 @@
   vGradient(c, 0, 0, W, H, [C.w3, C.w2, C.w1]);
   frame(c, W, H, 3, C.ink, null);
   for (let x = 2; x < W - 2; x++) { px(c, x, 1, C.w6); px(c, x, H - 2, C.w0); }
-  for (let y = 8; y < H - 7; y++) px(c, 99, y, y % 2 ? C.w4 : C.w1);
+  for (let x = 8; x < W - 8; x++) px(c, x, 56, x % 2 ? C.w4 : C.w1);
+  for (let y = 8; y < 54; y++) px(c, 99, y, y % 2 ? C.w4 : C.w1);
 
   const slot = (x, y, s) => {
     rect(c, x, y, s, s, C.w1);
@@ -81,6 +85,25 @@
       else pop(c, X, Y, r, last);
     });
   });
+
+  recipe(7, 69, [['string', 'string', 'string'], [K, 'funnel', K]], (x, y) => draw(c, S.catcher(), x - 8, y - 8 - hop(28, 6, 2)));
+  // What it does: a bubble floats into the net, and its apple ends up in the chest.
+  {
+    const left = 107, right = 193, floor = 97, all = (X, Y) => X > left && X < right && Y > 62 && Y < floor + 2;
+    for (let x = left; x < right; x++) { px(c, x, 66, C.w7); px(c, x, 67, C.film); px(c, x, 68, C.w5); }
+    const box = S.chest(), net = S.catcherSide(), apple = S.apple(), y = 78, end = 160;
+    draw(c, box, 169, y - 7 - hop(27, 5, 1));
+    draw(c, net, 164, y - 7);
+    const flies = (from, to, a, b) => {
+      const cx = from + (to - from) * part(a, b);
+      draw(c, apple, Math.round(cx - apple.w / 2), Math.round(y - apple.h / 2));
+      bubble(c, W, H, cx, y, 7.4, { turn: 0.15 + now / FRAMES, wobble: Math.sin(now / 20 * 2 * Math.PI) * 0.7, mask: all });
+    };
+    // The first one goes in, and the next one takes its place in time for the loop.
+    if (now < 23) flies(132, end - 3, 0, 23);
+    else if (now < 27) pop(c, end - 3, y, 7.4, part(23, 27), all);
+    if (now >= 24) flies(114, 132, 24, 40);
+  }
 
   frame(c, W, H, 3, C.ink, null);
   document.getElementById('art').prepend(scaled(art, SCALE));

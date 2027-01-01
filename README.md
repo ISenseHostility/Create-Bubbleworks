@@ -24,7 +24,7 @@
 <a name="about"></a>
 <img src="branding/headers/about.gif" alt="About" width="100%">
 
-**Create: Bubbleworks** is a small addon for [Create](https://www.curseforge.com/minecraft/mc-mods/create) that moves your things by bubble. The **Mechanical Bubbler** wraps every stack of items you give it in a soap bubble, which floats up and away. Blow it along with a fan, guide it with glass, and pop it where you want the items to land. Small mobs get a ride too.
+**Create: Bubbleworks** is a small addon for [Create](https://www.curseforge.com/minecraft/mc-mods/create) that moves your things by bubble. The **Mechanical Bubbler** wraps every stack of items you give it in a soap bubble, which floats up and away. Blow it along with a fan, guide it with glass, and catch it with a net in front of your chest. Small mobs get a ride too.
 
 <div align="center">
 <img src="branding/in-game/overview.png" alt="In the game: one Bubbler sends items along a glass roof to a brick wall, another sends pigs into the sky" width="640">
@@ -37,9 +37,10 @@
 - **🐑 Mobs can fly:** a sheep, pig, chicken or any other mob of up to 1.5 blocks that stands on the Bubbler is wrapped up as well. It lands unharmed when its bubble pops, as long as it doesn't fall far.
 - **🌬️ Steer with air:** Encased Fans push bubbles along, just like they push you.
 - **🪟 Glass is safe:** bubbles slide along glass, so you can build roofs, tubes and shafts for them. Any other block pops them, and what's inside drops.
+- **🥅 Nothing on the floor:** the **Bubble Catcher** is a net that empties bubbles into the chest, belt or Depot behind it. Without space for the items, it holds on to the bubble until there is some.
 - **🧼 Real soap:** a new fluid from slime, bone meal and water. Pump it, bucket it, or fill a pool with it. A fan that blows through it washes items, just like with water.
 - **⚙️ Runs on rotation:** the faster the shaft turns, the more bubbles you get.
-- **🥽 At home in Create:** a Ponder scene, goggle readouts, stress and Create's own item tooltips. Goggles also show what the next bubble is for, and what it's still waiting for. A comparator shows how much Soap is left.
+- **🥽 At home in Create:** Ponder scenes, goggle readouts, stress and Create's own item tooltips. Goggles also show what the next bubble is for, and what it's still waiting for, or where a Bubble Catcher puts its items. A comparator shows how much Soap is left.
 
 <a name="how-it-works"></a>
 <img src="branding/headers/how-it-works.gif" alt="How it works" width="100%">
@@ -49,20 +50,22 @@
 1. **Soap it.** Right-click the Bubbler with a Soap Bucket, or pump Soap in with pipes. The tank holds 2 buckets.
 2. **Spin it.** A shaft goes in on either end. At 64 RPM, it blows one bubble per second.
 3. **Load it.** Items can come from a belt, a funnel, your hand or the sky. An empty hand takes waiting items back out.
-4. **Steer it.** Aim a fan at the bubble, and lead it along glass. Put anything else, such as a wall over a Depot or a chest with a hopper, where it should pop.
+4. **Steer it.** Aim a fan at the bubble, and lead it along glass. Any other block pops it, and the items drop.
+5. **Catch it.** Sneak and right-click a chest, a belt or a Depot with a Bubble Catcher, and lead the bubble into the net. What was inside goes straight in.
 
 | | Item bubble | Mob bubble |
 | --- | --- | --- |
 | **Soap** | 50 mB, so 20 per bucket | 200 mB, so 5 per bucket |
 | **Carries** | One stack | One mob of up to 1.5 blocks |
 | **Pops** | On touching a block that isn't glass, when hit, or after a minute | The same |
+| **At a Bubble Catcher** | The items go into the block behind it | Pops, and the mob gets off in front of it |
 
 <div align="center">
 <img src="branding/in-game/goggles.png" alt="In the game: Engineer's Goggles show the stress and the soap in the tank" width="560">
 </div>
 
 > [!TIP]
-> Hold **W** while hovering over the Mechanical Bubbler in your inventory to Ponder it.
+> Hold **W** while hovering over the Mechanical Bubbler or the Bubble Catcher in your inventory to Ponder it.
 
 <div align="center">
 <img src="branding/in-game/ponder.png" alt="In the game: the Ponder scene, with a sheep in a bubble" width="560">
@@ -71,9 +74,10 @@
 <a name="recipes"></a>
 <img src="branding/headers/recipes.gif" alt="Recipes" width="100%">
 
-<img src="branding/recipes.gif" alt="Mechanical Bubbler: a shaft over a basin, with a copper sheet on either side of the basin. Soap: a slime ball, bone meal and a bucket of water, mixed in a basin." width="100%">
+<img src="branding/recipes.gif" alt="Mechanical Bubbler: a shaft over a basin, with a copper sheet on either side of the basin. Soap: a slime ball, bone meal and a bucket of water, mixed in a basin. Bubble Catcher: three string above a copper sheet, an Andesite Funnel and another copper sheet." width="100%">
 
 - **Mechanical Bubbler:** a shaft above a basin, with a copper sheet on either side of the basin.
+- **Bubble Catcher:** three string above an Andesite Funnel, with a copper sheet on either side of the funnel.
 - **Soap:** a slime ball, bone meal and 1 bucket of water in a basin under a Mechanical Mixer make 1 bucket of Soap.
 
 <a name="installation"></a>
@@ -139,6 +143,12 @@ Something touches them. An item bubble is ¾ of a block wide, so it fits through
 
 **Which mobs fit?**<br>
 Any mob that is no wider and no taller than 1.5 blocks, such as sheep, pigs, chickens, wolves, spiders and baby zombies. Players and bosses don't.
+
+**My bubble hangs at the net of a Bubble Catcher.**<br>
+Its items don't fit into the block behind the net, or there is nothing that takes items. Look at the frame around the net with goggles on, and they tell which of the two. It goes in as soon as it can, but like any other bubble, it pops after a minute and drops what's left.
+
+**What can go behind a Bubble Catcher?**<br>
+Anything that a hopper or a funnel can put items into: chests, barrels, Item Vaults, belts, Depots, basins, and even another Bubbler.
 
 **Do I lose the items when a bubble pops?**<br>
 No. They drop where the bubble was. A bubble that touches nothing pops by itself after a minute.
