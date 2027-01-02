@@ -39,6 +39,7 @@
 - **🪟 Glass is safe:** bubbles slide along glass, so you can build roofs, tubes and shafts for them. Any other block pops them, and what's inside drops.
 - **🥅 Nothing on the floor:** the **Bubble Catcher** is a net that empties bubbles into the chest, belt or Depot behind it. Without space for the items, it holds on to the bubble until there is some.
 - **🧼 Real soap:** a new fluid from slime, bone meal and water. Pump it, bucket it, or fill a pool with it. A fan that blows through it washes items, just like with water.
+- **🎨 Bubbles in every color:** use a dye on the Bubbler, and its bubbles come out in that color, so that you can tell your lines apart. A Water Bucket washes it off again.
 - **⚙️ Runs on rotation:** the faster the shaft turns, the more bubbles you get.
 - **🥽 At home in Create:** Ponder scenes, goggle readouts, stress and Create's own item tooltips. Goggles also show what the next bubble is for, and what it's still waiting for, or where a Bubble Catcher puts its items. A comparator shows how much Soap is left.
 
@@ -49,7 +50,7 @@
 
 1. **Soap it.** Right-click the Bubbler with a Soap Bucket, or pump Soap in with pipes. The tank holds 2 buckets.
 2. **Spin it.** A shaft goes in on either end. At 64 RPM, it blows one bubble per second.
-3. **Load it.** Items can come from a belt, a funnel, your hand or the sky. An empty hand takes waiting items back out.
+3. **Load it.** Items can come from a belt, a funnel, your hand or the sky. Right-click the top of the Bubbler to put in what you hold. An empty hand takes waiting items back out.
 4. **Steer it.** Aim a fan at the bubble, and lead it along glass. Any other block pops it, and the items drop.
 5. **Catch it.** Sneak and right-click a chest, a belt or a Depot with a Bubble Catcher, and lead the bubble into the net. What was inside goes straight in.
 
@@ -136,7 +137,7 @@ Modpacks and other mods can change what bubbles do with these tags:
 <img src="branding/headers/faq.gif" alt="FAQ" width="100%">
 
 **My Bubbler spins, but there are no bubbles.**<br>
-Look at it with goggles on: below *Next Bubble*, they show the stack or the mob that waits, and what's missing. It needs at least 50 mB of Soap for items and 200 mB for a mob, and the space above it has to be free of blocks. If there is no *Next Bubble*, it has nothing to wrap.
+Look at it with goggles on: below *Next Bubble*, they show the stack or the mob that waits, and what's missing. It needs at least 50 mB of Soap for items and 200 mB for a mob, and the space above it has to be free of blocks. If no stack and no mob is listed there, it has nothing to wrap.
 
 **My bubbles pop right away.**<br>
 Something touches them. An item bubble is ¾ of a block wide, so it fits through a shaft of one block, but the walls have to be glass. Bubbles don't mind each other.
@@ -155,6 +156,9 @@ No. They drop where the bubble was. A bubble that touches nothing pops by itself
 
 **Can I pop a bubble myself?**<br>
 Yes, hit it. Of course you can.
+
+**How do I color my bubbles?**<br>
+Right-click the Bubbler with any dye, or let a Deployer do it. That uses up one dye, and colors every bubble from then on. Goggles show the color. Right-click it with a Water Bucket to get ordinary bubbles back: the bucket stays full, but the dye is gone, just like when you pick the Bubbler up.
 
 **How much stress does it use?**<br>
 2 SU for every RPM, so 128 SU at 64 RPM.
