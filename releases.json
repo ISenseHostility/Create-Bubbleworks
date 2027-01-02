@@ -54,6 +54,7 @@
   },
   "1.6.0": {
     "status": "publishing",
-    "commit": "47bd90fa38d43e01d3ac08eb75a26898874c0022"
+    "commit": "47bd90fa38d43e01d3ac08eb75a26898874c0022",
+    "run": 53257412184
   }
 }
