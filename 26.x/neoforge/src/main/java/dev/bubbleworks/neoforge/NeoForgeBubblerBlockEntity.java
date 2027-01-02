@@ -15,6 +15,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.transfer.ResourceHandler;
@@ -58,6 +59,7 @@ class NeoForgeBubblerBlockEntity extends MechanicalBubblerBlockEntity {
 		tag.store("Item", ItemStack.OPTIONAL_CODEC, registries.createSerializationContext(NbtOps.INSTANCE),
 			inventory.getItem());
 		tag.putFloat("Work", work);
+		tag.storeNullable("Color", DyeColor.CODEC, color);
 	}
 
 	@Override
@@ -66,5 +68,7 @@ class NeoForgeBubblerBlockEntity extends MechanicalBubblerBlockEntity {
 		inventory.load(tag.read("Item", ItemStack.OPTIONAL_CODEC, registries.createSerializationContext(NbtOps.INSTANCE))
 			.orElse(ItemStack.EMPTY));
 		work = tag.getFloatOr("Work", 0);
+		color = tag.read("Color", DyeColor.CODEC)
+			.orElse(null);
 	}
 }

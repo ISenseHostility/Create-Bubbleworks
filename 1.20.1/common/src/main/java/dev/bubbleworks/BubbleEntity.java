@@ -22,6 +22,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -58,6 +59,10 @@ public class BubbleEntity extends Entity {
 		SynchedEntityData.defineId(BubbleEntity.class, EntityDataSerializers.ITEM_STACK);
 	private static final EntityDataAccessor<Float> SIZE =
 		SynchedEntityData.defineId(BubbleEntity.class, EntityDataSerializers.FLOAT);
+	/** The ID of a dye, or {@link #NO_COLOR}. */
+	private static final EntityDataAccessor<Integer> COLOR =
+		SynchedEntityData.defineId(BubbleEntity.class, EntityDataSerializers.INT);
+	private static final int NO_COLOR = -1;
 
 	private int age;
 	/** Where the Bubble Catcher is that holds on to this bubble, because it has no space for the items yet. */
@@ -101,6 +106,16 @@ public class BubbleEntity extends Entity {
 
 	public ItemStack getItem() {
 		return entityData.get(ITEM);
+	}
+
+	/** The dye that the Bubbler was colored with, or null for ordinary soap. */
+	public @Nullable DyeColor getColor() {
+		int color = entityData.get(COLOR);
+		return color == NO_COLOR ? null : DyeColor.byId(color);
+	}
+
+	public void setColor(@Nullable DyeColor color) {
+		entityData.set(COLOR, color == null ? NO_COLOR : color.getId());
 	}
 
 	@Override
@@ -305,12 +320,15 @@ public class BubbleEntity extends Entity {
 	protected void defineSynchedData() {
 		entityData.define(ITEM, ItemStack.EMPTY);
 		entityData.define(SIZE, ITEM_BUBBLE_SIZE);
+		entityData.define(COLOR, NO_COLOR);
 	}
 
 	@Override
 	protected void addAdditionalSaveData(CompoundTag tag) {
 		tag.putInt("Age", age);
 		tag.putFloat("Size", entityData.get(SIZE));
+		if (getColor() != null)
+			tag.putString("Color", getColor().getName());
 		if (!getItem().isEmpty())
 			tag.put("Item", getItem().save(new CompoundTag()));
 	}
@@ -318,6 +336,7 @@ public class BubbleEntity extends Entity {
 	@Override
 	protected void readAdditionalSaveData(CompoundTag tag) {
 		age = tag.getInt("Age");
+		setColor(DyeColor.byName(tag.getString("Color"), null));
 		if (tag.contains("Size"))
 			entityData.set(SIZE, Mth.clamp(tag.getFloat("Size"), 0.25f, MAX_SIZE));
 		entityData.set(ITEM, ItemStack.of(tag.getCompound("Item")));

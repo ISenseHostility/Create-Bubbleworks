@@ -332,6 +332,48 @@ def check_waiting(server):
     check("and lets go of its items once there is space", not waiting_bubble(server))
 
 
+DYED = (70, G, 28)
+
+
+def dyeing(server, setup):
+    """A Deployer colors a Bubbler, which then blows a bubble in that color, and keeps it under a glass roof."""
+    x, y, z = DYED
+    full_bubbler(server, setup, DYED)
+    server.run(f"setblock {x} {y + 2} {z} create:deployer[facing=down,axis_along_first=true]",
+               f"setblock {x} {y + 3} {z} minecraft:hopper[facing=down]",
+               f"item replace block {x} {y + 3} {z} container.0 with minecraft:blue_dye 3")
+    motor(server, x - 1, y + 2, z, 64)
+    server.until("the Deployer dyes the Bubbler", lambda: server.data(f"block {at(DYED)}").get("Color") == "blue")
+    # It keeps trying, which may not use up more dye
+    server.until("the hopper is empty", lambda: not stacks(server.data(f"block {x} {y + 3} {z}")))
+    start = server.time()
+    server.until("the Deployer tries again", lambda: server.time() > start + 100)
+    # It saves what it holds as a part of its inventory too, which would count twice
+    left = stacks({"HeldItem": server.data(f"block {x} {y + 2} {z}").get("HeldItem")}).get("minecraft:blue_dye")
+    check("a Deployer dyes a Bubbler, and uses one dye", left == 2, f"{left} of 3 left")
+    server.run(f"fill {x - 1} {y + 2} {z} {x} {y + 3} {z} minecraft:air", "kill @e[type=minecraft:item]",
+               f"setblock {x} {y + 4} {z} {GLASS}")
+    feed(server, DYED, [(FLOATING_ITEM, FLOATING_COUNT)])
+    server.until("the hopper fills the Bubbler", lambda: stacks(server.data(f"block {at(DYED)}")) == {
+        FLOATING_ITEM: FLOATING_COUNT})
+    motor(server, x - 1, y, z, 64)
+    server.until("the bubble floats", lambda: dyed_bubble(server))
+    server.run(f"setblock {x - 1} {y} {z} minecraft:air")
+    check_dyed(server, "at first")
+
+
+def dyed_bubble(server):
+    x, y, z = DYED
+    return server.data(f"entity {bubbles((x - 1, y + 1, z - 1, 2, 4, 2))[:-1]},limit=1]") or {}
+
+
+def check_dyed(server, when):
+    bubble = server.until("the dyed bubble is loaded", lambda: dyed_bubble(server))
+    check(f"{when}, a dyed Bubbler and its bubble are blue", bubble.get("Color") == "blue"
+          and stacks({"Item": bubble["Item"]}) == {FLOATING_ITEM: FLOATING_COUNT}
+          and server.data(f"block {at(DYED)}").get("Color") == "blue", bubble)
+
+
 def through_a_portal(server):
     """A bubble that a fan blows into a Nether portal comes out on the other side, with everything in it."""
     x, z = 72, 60
@@ -595,6 +637,7 @@ def test_jar(target):
         flying_sheep(server, setup)
         before = leave_things(server, setup)
         leave_waiting(server)
+        dyeing(server, setup)
         server.run("save-all flush")
         server.stop()
         check_log(server, "playing")
@@ -602,6 +645,7 @@ def test_jar(target):
         server = setup.start(jar)
         check_kept(server, setup, before, "after a restart")
         check_waiting(server)
+        check_dyed(server, "after a restart")
         server.stop()
         check_log(server, "after a restart")
     finally:

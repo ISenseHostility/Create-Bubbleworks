@@ -21,6 +21,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -59,6 +60,10 @@ public class BubbleEntity extends SmoothEntity {
 		SynchedEntityData.defineId(BubbleEntity.class, EntityDataSerializers.ITEM_STACK);
 	private static final EntityDataAccessor<Float> SIZE =
 		SynchedEntityData.defineId(BubbleEntity.class, EntityDataSerializers.FLOAT);
+	/** The ID of a dye, or {@link #NO_COLOR}. */
+	private static final EntityDataAccessor<Integer> COLOR =
+		SynchedEntityData.defineId(BubbleEntity.class, EntityDataSerializers.INT);
+	private static final int NO_COLOR = -1;
 
 	private int age;
 	/** Where the Bubble Catcher is that holds on to this bubble, because it has no space for the items yet. */
@@ -97,6 +102,16 @@ public class BubbleEntity extends SmoothEntity {
 
 	public ItemStack getItem() {
 		return entityData.get(ITEM);
+	}
+
+	/** The dye that the Bubbler was colored with, or null for ordinary soap. */
+	public @Nullable DyeColor getColor() {
+		int color = entityData.get(COLOR);
+		return color == NO_COLOR ? null : DyeColor.byId(color);
+	}
+
+	public void setColor(@Nullable DyeColor color) {
+		entityData.set(COLOR, color == null ? NO_COLOR : color.getId());
 	}
 
 	@Override
@@ -292,6 +307,7 @@ public class BubbleEntity extends SmoothEntity {
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		builder.define(ITEM, ItemStack.EMPTY);
 		builder.define(SIZE, ITEM_BUBBLE_SIZE);
+		builder.define(COLOR, NO_COLOR);
 	}
 
 	@Override
@@ -299,6 +315,7 @@ public class BubbleEntity extends SmoothEntity {
 		output.putInt("Age", age);
 		output.putFloat("Size", entityData.get(SIZE));
 		output.store("Item", ItemStack.OPTIONAL_CODEC, getItem());
+		output.storeNullable("Color", DyeColor.CODEC, getColor());
 	}
 
 	@Override
@@ -307,5 +324,7 @@ public class BubbleEntity extends SmoothEntity {
 		entityData.set(SIZE, Mth.clamp(input.getFloatOr("Size", ITEM_BUBBLE_SIZE), 0.25f, MAX_SIZE));
 		entityData.set(ITEM, input.read("Item", ItemStack.OPTIONAL_CODEC)
 			.orElse(ItemStack.EMPTY));
+		setColor(input.read("Color", DyeColor.CODEC)
+			.orElse(null));
 	}
 }

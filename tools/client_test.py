@@ -133,6 +133,11 @@ class Game:
         path = self.pictures / f"{self.number:02}-{name}.png"
         subprocess.run(["import", "-window", "root", str(path)], env=self.env, check=True, capture_output=True)
 
+    def color(self, x, y):
+        """The color on the screen, at a place in the pixels of the game."""
+        return subprocess.run(["import", "-window", "root", "-crop", f"1x1+{x * SCALE}+{y * SCALE}", "-depth", "8",
+                               "txt:-"], env=self.env, check=True, capture_output=True, text=True).stdout.split("#")[-1]
+
     def running(self):
         return self.log.process.poll() is None
 
@@ -251,6 +256,17 @@ def tank_and_items(play):
     play.game.click(3)
     play.check("and it goes back in", lambda: play.soap(pos) == 1000)
 
+    play.hold("minecraft:bread", 5)
+    # Over the edge, at the grate
+    play.stand((8.5, G, 6.5), (8.5, G + 1, 8.4))
+    play.game.click(3)
+    play.check("a click on the grate puts the items in", lambda: play.waiting(pos) == {"minecraft:bread": 5}
+               and play.inventory() == {})
+    play.game.click(3)
+    play.check("and another one takes them out", lambda: play.waiting(pos) == {}
+               and play.inventory() == {"minecraft:bread": 5})
+    play.hold(None)
+
     play.throw(pos, "minecraft:apple", 5)
     play.check("thrown items fall into the Bubbler", lambda: play.waiting(pos) == {"minecraft:apple": 5})
     play.hold(None)
@@ -308,10 +324,11 @@ def bubbles_in_the_air(play):
     server.run(f"setblock 20 {G + 1} 5 minecraft:air", "kill @e[type=minecraft:item]")
 
 
-def float_bubble(play, x, y, z, item):
+def float_bubble(play, x, y, z, item, color=None):
     """A bubble straight from the console, held in place by a glass roof."""
     count = "Count:1b" if play.old else "count:1"
-    play.server.run(f'summon bubbleworks:bubble {x} {y} {z} {{Size:0.75f,Item:{{id:"{item}",{count}}}}}')
+    dye = f',Color:"{color}"' if color else ""
+    play.server.run(f'summon bubbleworks:bubble {x} {y} {z} {{Size:0.75f,Item:{{id:"{item}",{count}}}{dye}}}')
 
 
 def views(play):
@@ -345,6 +362,56 @@ def views(play):
     play.check("mobs stay in their bubbles", lambda: server.count("@e[type=bubbleworks:bubble]") == len(mobs))
     server.run("kill @e[type=bubbleworks:bubble]", "kill @e[type=!minecraft:player,type=!minecraft:item]",
                "kill @e[type=minecraft:item]")
+
+
+def dyes(play):
+    """Colors a Bubbler, looks at bubbles in every color, and washes the color off again."""
+    server, game = play.server, play.game
+    pos = (20, G, 50)
+    color = lambda: server.data(f"block {at(pos)}").get("Color")
+    play.bubbler(pos, 1)
+    play.hold("minecraft:magenta_dye", 2)
+    play.stand((20.5, G, 48.5), (20.5, G + .5, 50))
+    game.click(3)
+    play.check("a dye colors a Bubbler, and is used up", lambda: color() == "magenta"
+               and play.inventory() == {"minecraft:magenta_dye": 1})
+    play.hold(None)
+    server.run(f"item replace entity {play.player} armor.head with create:goggles")
+    play.stand((20.5, G, 47.5), (20.5, G + .6, 50))
+    game.picture("goggles-dyed")
+    play.motor(pos, 64)
+    server.until("the Bubbler is ready", lambda: server.data(f"block {at(pos)}")["Work"] >= 1280)
+    server.run(f"fill 20 {G + 3} 50 20 {G + 3} 50 {GLASS}", f"summon minecraft:chicken 20.5 {G + 1} 50.5")
+    play.check("its bubbles have that color", lambda: (server.data("entity @e[type=bubbleworks:bubble,limit=1]")
+                                                       or {}).get("Color") == "magenta")
+    play.stand((20.5, G, 46.5), (20.5, G + 1.5, 50))
+    game.picture("dyed-mob-bubble")
+    play.motor(pos, 0)
+    server.run("kill @e[type=bubbleworks:bubble]", "kill @e[type=minecraft:chicken]", "kill @e[type=minecraft:item]")
+    play.hold("minecraft:water_bucket")
+    play.stand((20.5, G, 48.5), (20.5, G + .5, 50))
+    game.click(3)
+    play.check("a Water Bucket washes it off, and stays full", lambda: color() is None
+               and play.inventory() == {"minecraft:water_bucket": 1})
+    play.hold(None)
+
+    # Every color, and ordinary soap in the middle of both rows
+    z = 56
+    names = ["white", "light_gray", "gray", "black", None, "brown", "red", "orange", "yellow",
+             "lime", "green", "cyan", "light_blue", None, "blue", "purple", "magenta", "pink"]
+    server.run(f"fill 8 {G + 3} {z - 2} 20 {G + 3} {z + 2} {GLASS}", f"fill 8 {G + 2} {z + 2} 20 {G + 2} {z + 2} {GLASS}")
+    for index, name in enumerate(names):  # from 10 to 18, in the middle of the picture
+        top = G + 2 if index < 9 else G + .6
+        float_bubble(play, 10 + index % 9, top, z + (.5 if index < 9 else 2.5), "minecraft:paper", name)
+    play.stand((14, G, z - 5), (14, G + 1.9, z + 1), 1.5)
+    game.picture("dyed-bubbles")
+    server.run("kill @e[type=bubbleworks:bubble]", "kill @e[type=minecraft:item]")
+    # Ordinary and dyed bubbles in turn, seen through each other
+    for depth, name in enumerate((None, "red", None, "lime", "blue")):
+        float_bubble(play, 12.5 + depth * .3, G + 2.1, z - 1.5 + depth * .9, "minecraft:diamond", name)
+    play.stand((12, G + 1, z - 4.2), (12.7, G + 2.5, z), 1.5)
+    game.picture("dyed-bubbles-behind-each-other")
+    server.run("kill @e[type=bubbleworks:bubble]", "kill @e[type=minecraft:item]")
 
 
 def mob_ride(play):
@@ -446,11 +513,14 @@ def tooltips(play, item, name):
     game.picture(f"{name}tooltip-shift")
     game.input("keyup", "shift")
 
-    # Holding W opens Ponder, which plays by itself
-    game.key("w", 3)
+    # Holding W opens Ponder, which plays by itself. Until then, the edge of the inventory is light grey
+    panel = game.color(left + 5, top + 80)
+    game.input("keydown", "w")
+    play.check(f"holding W opens the Ponder scene of {item}", lambda: game.color(left + 5, top + 80) != panel, 60)
+    game.input("keyup", "w")
     time.sleep(1)
     game.point(WIDTH // SCALE // 2, HEIGHT // SCALE - 6)
-    for step in range(11):
+    for step in range(13 if not name else 11):
         game.picture(f"{name}ponder-{step:02}")
         time.sleep(3)
     play.close_menus()
@@ -520,7 +590,7 @@ def catcher(play):
     game.picture("catchers-all-ways")
 
 
-STEPS = [tank_and_items, bubbles_in_the_air, views, mob_ride, pool, goggles_help, catcher, goggles_and_tooltips]
+STEPS = [tank_and_items, bubbles_in_the_air, views, dyes, mob_ride, pool, goggles_help, catcher, goggles_and_tooltips]
 
 
 def test(target):

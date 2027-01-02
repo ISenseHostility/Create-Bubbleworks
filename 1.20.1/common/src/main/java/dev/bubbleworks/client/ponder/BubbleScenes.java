@@ -19,6 +19,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Sheep;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
@@ -192,7 +193,32 @@ public class BubbleScenes {
 			.pointAt(start.add(-.6, 1.6, 0))
 			.placeNearTarget()
 			.text("Small mobs get a bubble too when they stand on top");
-		scene.idle(60);
+		scene.idle(100);
+
+		// Colors
+
+		scene.overlay()
+			.showControls(util.vector()
+				.topOf(bubbler), Pointing.DOWN, 35)
+			.rightClick()
+			.withItem(new ItemStack(Items.LIME_DYE));
+		scene.idle(7);
+		scene.world()
+			.modifyBlockEntity(bubbler, MechanicalBubblerBlockEntity.class, be -> be.setColor(DyeColor.LIME));
+		scene.overlay()
+			.showText(90)
+			.attachKeyFrame()
+			.pointAt(util.vector()
+				.blockSurface(bubbler, Direction.WEST))
+			.placeNearTarget()
+			.text("Use a dye to color the bubbles, and a Water Bucket to wash the color off again");
+		scene.idle(30);
+		dropOntoBubbler(scene, start, apple);
+		bubble = blow(scene, start, apple);
+		scene.world()
+			.modifyEntity(bubble, entity -> ((BubbleEntity) entity).setColor(DyeColor.LIME));
+		glide(scene, bubble, start.add(0, 12, 0), 200);
+		scene.idle(50);
 		scene.markAsFinished();
 		scene.idle(40);
 	}

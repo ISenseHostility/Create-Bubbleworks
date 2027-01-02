@@ -8,6 +8,7 @@ import com.zurrtum.create.content.kinetics.belt.behaviour.DirectBeltInputBehavio
 import dev.bubbleworks.MechanicalBubblerBlockEntity;
 import dev.bubbleworks.Platform;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
@@ -32,6 +33,7 @@ class FabricBubblerBlockEntity extends MechanicalBubblerBlockEntity {
 		super.write(output, clientPacket);
 		output.store("Item", ItemStack.OPTIONAL_CODEC, inventory.getItem());
 		output.putFloat("Work", work);
+		output.storeNullable("Color", DyeColor.CODEC, color);
 	}
 
 	@Override
@@ -40,5 +42,7 @@ class FabricBubblerBlockEntity extends MechanicalBubblerBlockEntity {
 		inventory.load(input.read("Item", ItemStack.OPTIONAL_CODEC)
 			.orElse(ItemStack.EMPTY));
 		work = input.getFloatOr("Work", 0);
+		color = input.read("Color", DyeColor.CODEC)
+			.orElse(null);
 	}
 }

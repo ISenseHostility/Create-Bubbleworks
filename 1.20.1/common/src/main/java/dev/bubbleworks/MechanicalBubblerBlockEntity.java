@@ -21,6 +21,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.Containers;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -40,6 +41,8 @@ public abstract class MechanicalBubblerBlockEntity extends KineticBlockEntity im
 	public final BubblerInventory inventory = new BubblerInventory(this::notifyUpdate);
 	public SmartFluidTankBehaviour tank;
 	private float work;
+	/** What its bubbles are dyed with, or null if they aren't. */
+	private @Nullable DyeColor color;
 
 	public MechanicalBubblerBlockEntity(BlockPos pos, BlockState state) {
 		super(BubbleRegistry.MECHANICAL_BUBBLER_BE.get(), pos, state);
@@ -80,7 +83,9 @@ public abstract class MechanicalBubblerBlockEntity extends KineticBlockEntity im
 		if (!hasRoom(pos, BubbleEntity.ITEM_BUBBLE_SIZE))
 			return false;
 
-		level.addFreshEntity(BubbleEntity.withItem(level, pos, stack.copy()));
+		BubbleEntity bubble = BubbleEntity.withItem(level, pos, stack.copy());
+		bubble.setColor(color);
+		level.addFreshEntity(bubble);
 		inventory.setItem(ItemStack.EMPTY);
 		useSoap(SOAP_PER_ITEM_BUBBLE);
 		return true;
@@ -98,6 +103,7 @@ public abstract class MechanicalBubblerBlockEntity extends KineticBlockEntity im
 				continue;
 
 			BubbleEntity bubble = BubbleEntity.forMob(level, pos, mob);
+			bubble.setColor(color);
 			level.addFreshEntity(bubble);
 			mob.startRiding(bubble, true);
 			useSoap(SOAP_PER_MOB_BUBBLE);
@@ -106,21 +112,36 @@ public abstract class MechanicalBubblerBlockEntity extends KineticBlockEntity im
 		return false;
 	}
 
+	public @Nullable DyeColor getColor() {
+		return color;
+	}
+
+	public void setColor(@Nullable DyeColor color) {
+		this.color = color;
+		notifyUpdate();
+	}
+
 	/**
-	 * What goggles tell about the next bubble: a title, what waits for it, and what is still missing. Empty if nothing
-	 * waits. Works on the client too, which knows everything that this needs.
+	 * What goggles tell about the next bubble: a title, what waits for it, what is still missing, and its color. Empty
+	 * if nothing waits and the bubbles aren't dyed. Works on the client too, which knows everything that this needs.
 	 */
 	public List<Component> describeNextBubble() {
 		List<Component> lines = new ArrayList<>();
 		Component content = getNextContent();
-		if (content == null)
+		if (content == null && color == null)
 			return lines;
 		lines.add(Component.translatable("bubbleworks.gui.goggles.next_bubble"));
-		lines.add(content);
+		if (content != null)
+			lines.add(content);
 		String missing = getMissing();
 		if (missing != null)
 			lines.add(Component.translatable("bubbleworks.gui.goggles." + missing)
 				.withStyle(ChatFormatting.GOLD));
+		if (color != null)
+			lines.add(Component.translatable("bubbleworks.gui.goggles.color",
+				Component.translatable("color.minecraft." + color.getName())
+					.withStyle(ChatFormatting.WHITE))
+				.withStyle(ChatFormatting.GRAY));
 		return lines;
 	}
 
@@ -223,6 +244,8 @@ public abstract class MechanicalBubblerBlockEntity extends KineticBlockEntity im
 		super.write(tag, clientPacket);
 		tag.put("Inventory", inventory.save());
 		tag.putFloat("Work", work);
+		if (color != null)
+			tag.putString("Color", color.getName());
 	}
 
 	@Override
@@ -230,5 +253,6 @@ public abstract class MechanicalBubblerBlockEntity extends KineticBlockEntity im
 		super.read(tag, clientPacket);
 		inventory.load(tag.getCompound("Inventory"));
 		work = tag.getFloat("Work");
+		color = DyeColor.byName(tag.getString("Color"), null);
 	}
 }

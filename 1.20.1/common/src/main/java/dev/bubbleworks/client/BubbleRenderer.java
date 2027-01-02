@@ -21,7 +21,9 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -90,14 +92,19 @@ public class BubbleRenderer extends EntityRenderer<BubbleEntity> {
 		float halfWidth = size / 2 * (1 + wobble);
 		float halfHeight = size / 2 * (1 - wobble);
 
+		// The left half of the texture is ordinary soap, and the right half a film without a color, for dyes
+		DyeColor dye = bubble.getColor();
+		float left = dye == null ? 0 : .5f;
+		int color = dye == null ? -1 : toInt(dye.getTextureDiffuseColors());
+
 		PoseStack.Pose pose = ms.last();
 		// Ponder has its own set of buffers, where the late one takes over the role of our fixed buffer
 		VertexConsumer film =
 			buffer instanceof SuperRenderTypeBuffer ponder ? ponder.getLateBuffer(FILM) : buffer.getBuffer(FILM);
-		vertex(film, pose, -halfWidth, -halfHeight, 0, 1, light);
-		vertex(film, pose, halfWidth, -halfHeight, 1, 1, light);
-		vertex(film, pose, halfWidth, halfHeight, 1, 0, light);
-		vertex(film, pose, -halfWidth, halfHeight, 0, 0, light);
+		vertex(film, pose, -halfWidth, -halfHeight, left, 1, color, light);
+		vertex(film, pose, halfWidth, -halfHeight, left + .5f, 1, color, light);
+		vertex(film, pose, halfWidth, halfHeight, left + .5f, 0, color, light);
+		vertex(film, pose, -halfWidth, halfHeight, left, 0, color, light);
 		ms.popPose();
 	}
 
@@ -132,10 +139,14 @@ public class BubbleRenderer extends EntityRenderer<BubbleEntity> {
 		ms.mulPose(new Quaternionf().setFromNormalized(new Matrix3f(right, up, viewer)));
 	}
 
+	private static int toInt(float[] color) {
+		return FastColor.ARGB32.color(255, (int) (color[0] * 255), (int) (color[1] * 255), (int) (color[2] * 255));
+	}
+
 	private static void vertex(VertexConsumer buffer, PoseStack.Pose pose, float x, float y, float u, float v,
-		int light) {
+		int color, int light) {
 		buffer.vertex(pose.pose(), x, y, 0)
-			.color(255, 255, 255, 255)
+			.color(color)
 			.uv(u, v)
 			.overlayCoords(OverlayTexture.NO_OVERLAY)
 			.uv2(light)

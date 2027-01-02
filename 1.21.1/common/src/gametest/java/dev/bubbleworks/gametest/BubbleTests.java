@@ -28,15 +28,19 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ComparatorBlock;
@@ -47,6 +51,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** Fabric runs these as they are, and NeoForge through its own NeoForgeTests class. */
@@ -275,6 +280,99 @@ public class BubbleTests {
 			check(loose(helper, Items.DIAMOND) == 9, "contents were lost");
 			check(loose(helper, BubbleRegistry.MECHANICAL_BUBBLER_ITEM.get()) == 1, "block was lost");
 		});
+	}
+
+	@GameTest(template = TEMPLATE)
+	public static void itemsInHandGoInThroughTheTop(GameTestHelper helper) {
+		MechanicalBubblerBlockEntity be = setUp(helper, 0, 2000);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		be.inventory.setItem(new ItemStack(Items.DIAMOND, 50));
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND, 20));
+		click(helper, player, Direction.NORTH);
+		check(player.getMainHandItem()
+			.getCount() == 20, "items went in through the side");
+		click(helper, player, Direction.UP);
+		check(be.inventory.getItem()
+			.getCount() == 64, "holds " + be.inventory.getItem());
+		check(player.getMainHandItem()
+			.getCount() == 6, "left with " + player.getMainHandItem());
+
+		be.inventory.setItem(ItemStack.EMPTY);
+		player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+		player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+		click(helper, player, Direction.UP);
+		check(be.inventory.getItem()
+			.isEmpty(), "took the shield from the other hand");
+		player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+
+		// What works on the machine itself stays in the hand, and so does what doesn't fit
+		be.inventory.setItem(ItemStack.EMPTY);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BubbleRegistry.SOAP_BUCKET.get()));
+		click(helper, player, Direction.UP);
+		player.setItemInHand(InteractionHand.MAIN_HAND, AllItems.WRENCH.asStack());
+		click(helper, player, Direction.UP);
+		check(be.inventory.getItem()
+			.isEmpty(), "took a tool: " + be.inventory.getItem());
+
+		be.inventory.setItem(new ItemStack(Items.DIAMOND));
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STONE, 3));
+		click(helper, player, Direction.UP);
+		check(player.getMainHandItem()
+			.getCount() == 3, "lost stone to a Bubbler with diamonds");
+		check(be.inventory.getItem()
+			.is(Items.DIAMOND), "the diamond is gone");
+		helper.succeed();
+	}
+
+	@GameTest(template = TEMPLATE, timeoutTicks = 200)
+	public static void dyeColorsTheBubbles(GameTestHelper helper) {
+		MechanicalBubblerBlockEntity be = setUp(helper, 256, 1000);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.RED_DYE, 3));
+		click(helper, player, Direction.NORTH);
+		check(be.getColor() == DyeColor.RED, "not red, but " + be.getColor());
+		click(helper, player, Direction.UP);
+		check(player.getMainHandItem()
+			.getCount() == 2, "the same color again left " + player.getMainHandItem());
+		check(be.inventory.getItem()
+			.isEmpty(), "the dye went in");
+		check(be.describeNextBubble()
+			.size() == 2, "goggles tell " + be.describeNextBubble());
+
+		be.inventory.setItem(new ItemStack(Items.DIAMOND, 5));
+		helper.startSequence()
+			.thenWaitUntil(() -> check(bubbles(helper).size() == 1, "no bubble"))
+			.thenExecute(() -> {
+				BubbleEntity bubble = bubbles(helper).get(0);
+				check(bubble.getColor() == DyeColor.RED, "the bubble is " + bubble.getColor());
+				bubble.discard();
+				helper.spawnWithNoFreeWill(EntityType.CHICKEN, BUBBLER.above());
+			})
+			.thenWaitUntil(() -> check(bubbles(helper).size() == 1, "no bubble for the chicken"))
+			.thenExecute(() -> {
+				BubbleEntity bubble = bubbles(helper).get(0);
+				check(bubble.getColor() == DyeColor.RED, "the chicken's bubble is " + bubble.getColor());
+				bubble.getPassengers()
+					.forEach(Entity::discard);
+				bubble.discard();
+
+				player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WATER_BUCKET));
+				click(helper, player, Direction.NORTH);
+				check(be.getColor() == null, "water leaves it " + be.getColor());
+				check(player.getMainHandItem()
+					.is(Items.WATER_BUCKET), "left with " + player.getMainHandItem());
+				be.inventory.setItem(new ItemStack(Items.DIAMOND));
+			})
+			.thenWaitUntil(() -> check(bubbles(helper).size() == 1, "no bubble after washing"))
+			.thenExecute(() -> check(bubbles(helper).get(0)
+				.getColor() == null, "the bubble after washing is dyed"))
+			.thenSucceed();
+	}
+
+	private static void click(GameTestHelper helper, Player player, Direction side) {
+		BlockPos pos = helper.absolutePos(BUBBLER);
+		helper.useBlock(BUBBLER, player, new BlockHitResult(Vec3.atCenterOf(pos)
+			.relative(side, .5), side, pos, false));
 	}
 
 	// Mobs

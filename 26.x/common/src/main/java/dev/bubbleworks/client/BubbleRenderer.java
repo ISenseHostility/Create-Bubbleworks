@@ -3,6 +3,7 @@ package dev.bubbleworks.client;
 import org.joml.Matrix3f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import org.jspecify.annotations.Nullable;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -22,6 +23,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.phys.Vec3;
 
@@ -51,6 +53,7 @@ public class BubbleRenderer extends EntityRenderer<BubbleEntity, BubbleRenderer.
 		state.size = bubble.getBbWidth();
 		// Bubbles made at the same time should not wobble in sync
 		state.time = bubble.tickCount + partialTicks + bubble.getId() * 7;
+		state.color = bubble.getColor();
 		state.inPonder = bubble.level() instanceof PonderLevel;
 		itemModels.updateForTopItem(state.item, bubble.getItem(), ItemDisplayContext.FIXED, bubble.level(), null,
 			bubble.getId());
@@ -90,13 +93,16 @@ public class BubbleRenderer extends EntityRenderer<BubbleEntity, BubbleRenderer.
 		float halfWidth = state.size / 2 * (1 + wobble);
 		float halfHeight = state.size / 2 * (1 - wobble);
 		int light = state.lightCoords;
+		// The left half of the texture is ordinary soap, and the right half a film without a color, for dyes
+		float left = state.color == null ? 0 : .5f;
+		int color = state.color == null ? -1 : state.color.getTextureDiffuseColor();
 
 		collector.order(FILM_ORDER)
 			.submitCustomGeometry(ms, FILM, (pose, film) -> {
-				vertex(film, pose, -halfWidth, -halfHeight, 0, 1, light);
-				vertex(film, pose, halfWidth, -halfHeight, 1, 1, light);
-				vertex(film, pose, halfWidth, halfHeight, 1, 0, light);
-				vertex(film, pose, -halfWidth, halfHeight, 0, 0, light);
+				vertex(film, pose, -halfWidth, -halfHeight, left, 1, color, light);
+				vertex(film, pose, halfWidth, -halfHeight, left + .5f, 1, color, light);
+				vertex(film, pose, halfWidth, halfHeight, left + .5f, 0, color, light);
+				vertex(film, pose, -halfWidth, halfHeight, left, 0, color, light);
 			});
 		ms.popPose();
 	}
@@ -133,9 +139,9 @@ public class BubbleRenderer extends EntityRenderer<BubbleEntity, BubbleRenderer.
 	}
 
 	private static void vertex(VertexConsumer buffer, PoseStack.Pose pose, float x, float y, float u, float v,
-		int light) {
+		int color, int light) {
 		buffer.addVertex(pose, x, y, 0)
-			.setColor(255, 255, 255, 255)
+			.setColor(color)
 			.setUv(u, v)
 			.setOverlay(OverlayTexture.NO_OVERLAY)
 			.setLight(light)
@@ -146,6 +152,7 @@ public class BubbleRenderer extends EntityRenderer<BubbleEntity, BubbleRenderer.
 		private final ItemStackRenderState item = new ItemStackRenderState();
 		private float size;
 		private float time;
+		private @Nullable DyeColor color;
 		private boolean inPonder;
 	}
 }
